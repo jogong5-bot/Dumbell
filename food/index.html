@@ -1477,10 +1477,20 @@ function ask(text, img) {
 
 /* ---------- 입력바 (✎ 누르면 키보드와 함께 아래에 뜸) ---------- */
 $('send').addEventListener('pointerdown', (e) => e.preventDefault());
-$('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) $('bar').hidden = true; }, 150));
+/* 아이폰은 키보드가 올라와도 화면을 줄이지 않고 덮음 → 보이는 영역(visualViewport) 바닥에 입력바를 맞추고, 닫히면 밀린 화면을 제자리로 */
+function fitBar() {
+  const v = window.visualViewport, b = $('bar');
+  if (b.hidden || !v) { b.style.transform = ''; return; }
+  const kb = Math.max(0, window.innerHeight - v.height - v.offsetTop);
+  b.style.transform = kb ? 'translateY(' + (-kb) + 'px)' : '';
+}
+function barDone() { $('bar').style.transform = ''; window.scrollTo(0, 0); }
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitBar); visualViewport.addEventListener('scroll', fitBar); }
+$('q').addEventListener('focus', () => { fitBar(); setTimeout(fitBar, 300); });
+$('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) { $('bar').hidden = true; barDone(); } }, 150));
 $('bar').addEventListener('submit', (e) => {
   e.preventDefault();
-  const text = $('q').value.trim(); $('q').value = ''; $('q').blur(); $('bar').hidden = true;
+  const text = $('q').value.trim(); $('q').value = ''; $('q').blur(); $('bar').hidden = true; barDone();
   if (!text) return;
   const m = text.match(/^(\d{2,5})\s*(kcal|칼로리|킬로칼로리)?$/i);
   if (m) { openCard([rowFrom({ name: '간식', kcal: +m[1] }, true)], '숫자만 적으면 바로 kcal로 기록해요', 'manual'); return; }
