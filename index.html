@@ -2417,7 +2417,7 @@ body.rest-end .k.go:not(.next):not(.idle){background:var(--green);animation:goPu
   $('edit').addEventListener('close', () => { editing = null; });
 
   /* ---------- GitHub 자동 저장 (data 브랜치의 data.json) ---------- */
-  const GH = { owner: '4ynz8h6hzd-oss', repo: 'Dumbell', branch: 'data', path: 'data.json' };
+  const GH = { owner: 'jogong5-bot', repo: 'Dumbell', branch: 'data', path: 'data.json' };
   const TOKK = 'dumbbell-gh-token', SYNCK = 'dumbbell-gh-sync';
   const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };

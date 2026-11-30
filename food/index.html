@@ -1623,7 +1623,7 @@ $('sClose').addEventListener('click', () => $('set').close());
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
 /* ---------- GitHub 자동 저장 (data 브랜치의 food.json, 운동 앱과 같은 토큰) ---------- */
-const GH = { owner: '4ynz8h6hzd-oss', repo: 'Dumbell', branch: 'data', path: 'food.json' };
+const GH = { owner: 'jogong5-bot', repo: 'Dumbell', branch: 'data', path: 'food.json' };
 let syncTimer = null, syncing = false, syncAgain = false, syncErr = '', syncAt = lsGet(SYNCK);
 const ghApi = (method, body, raw) => fetch('https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/' + GH.path + (method === 'GET' ? '?ref=' + GH.branch + '&t=' + Date.now() : ''), {
   method, cache: 'no-store',
