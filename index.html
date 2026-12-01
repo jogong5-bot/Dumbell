@@ -500,7 +500,7 @@ body.rest-on .water{display:none}   /* 휴식 진행은 수면 대신 바탕색(
 body.rest-on .app{--bg:var(--restBg,#0B1F3A);--ink:#E6EEF9;--sub:#A3B6D0;--mute:#8DA2C0;--faint:rgba(255,255,255,.28);--line:rgba(255,255,255,.12);--plate:rgba(255,255,255,.07);--blue:#7FB0F0;--green:#5FD37E;--greenTxt:#5FD37E;background:var(--restBg,#0B1F3A);color:var(--ink)}
 body.rest-on.rest-warn .app{--blue:#5FD37E}
 body.rest-on .extile,body.rest-on .pill{background:rgba(255,255,255,.1)}
-body.rest-on .k.arm{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none}
+body.rest-on .k.arm:not(:disabled){background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none}
 body.rest-on .bars i.p{background:#4A6690}
 body.rest-on .lrow.c,body.rest-on .lrow.c:last-of-type{background:rgba(127,176,240,.1);box-shadow:inset 0 0 0 1px rgba(127,176,240,.22)}
 body.rest-on .mood,body.rest-on .delta,body.rest-on .why{color:var(--blue)}
