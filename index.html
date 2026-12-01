@@ -2836,7 +2836,7 @@ body.rest-end .k.go:not(.next):not(.idle){background:var(--green);animation:goPu
 
   /* ---------- 휴식 타이머 (끝나는 시각 기준 계산, data.json과 무관) ---------- */
   const RESTK = 'dumbbell-rest', RUNK = 'dumbbell-rest-run', OVER_MAX = 10 * 60e3;
-  const restCfg = (() => { const d = { set: 90, ex: 120 }; try { const c = JSON.parse(lsGet(RESTK) || '{}'); if (Number.isFinite(c.set)) d.set = c.set; if (Number.isFinite(c.ex)) d.ex = c.ex; } catch (e) {} return d; })();
+  const restCfg = (() => { const d = { set: 45, ex: 120 }; try { const c = JSON.parse(lsGet(RESTK) || '{}'); if (Number.isFinite(c.set)) d.set = c.set; if (Number.isFinite(c.ex)) d.ex = c.ex; } catch (e) {} return d; })();
   let rest = (() => { try { const r = JSON.parse(lsGet(RUNK) || 'null'); return r && r.end > 0 && r.total > 0 ? r : null; } catch (e) { return null; } })();
   /* 직전 세트에 정해진 계획 휴식 {id, sec} — 추천 고정용 (data.json과 무관) */
   const PLANK = 'dumbbell-rest-plan';
