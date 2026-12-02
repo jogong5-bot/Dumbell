@@ -97,6 +97,9 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .sum.fu{opacity:.45}
 @media (max-height:780px){.sum{padding:8px 0}.sum .sn{-webkit-line-clamp:1}}   /* 낮은 화면: 대표 음식 한 줄 — 안 잘리게 */
 .empty{color:var(--mute);font-size:14px;padding:12px 0;line-height:1.5}
+.mk{display:flex;align-items:center;gap:8px;padding:10px 0;color:var(--mute);font-size:13px}
+.mk button{border:.5px solid var(--line);background:var(--plate);color:var(--sub);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px}
+.mk button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .planb{display:block;width:100%;margin:10px 0;padding:10px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;border-radius:14px;background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:600}
 .planb small{margin-left:8px;font-size:13px;font-weight:400;opacity:.85}
 .planb:active{transform:scale(.98)}
@@ -392,7 +395,7 @@ function trendSeries() {
 }
 /* 날짜 문자열로 시드를 정하는 난수 (mulberry32) */
 function rng(seed) { let a = 0; for (const ch of seed) a = Math.imul(a ^ ch.charCodeAt(0), 2654435761); return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const kcalByDay = (real) => { const m = new Map(), pl = new Set(); data.foods.forEach((f) => { if (f.src === 'plan') pl.add(f.date); m.set(f.date, (m.get(f.date) || 0) + f.kcal); }); if (real) pl.forEach((d) => m.delete(d)); return m; };   /* real=true: '예상대로'가 하나라도 있는 날은 통째로 뺌 — 일부만 적고 나머지를 채운 날의 실제 섭취는 모름 */
+const kcalByDay = (real) => { const m = new Map(), pl = new Set(); data.foods.forEach((f) => { if (f.src === 'plan' || f.src === 'under') pl.add(f.date); m.set(f.date, (m.get(f.date) || 0) + f.kcal); }); if (real) pl.forEach((d) => m.delete(d)); return m; };   /* real=true: '예상대로'·'덜 적었어요' 표시가 있는 날은 통째로 뺌 — 일부만 적고 나머지를 채운 날의 실제 섭취는 모름 */
 /* 기록·설정·날짜가 그대로면 다시 계산하지 않음 (길게 눌러 날짜를 빨리 넘길 때 매 프레임 부르므로) */
 let modelC = null, modelK = '';
 /* 목표 몸무게 변화(kg/주). 설정 cfg.wk(−1.5~+0.75, 0.05 단위). 예전 설정(goal)만 있으면 체중 %로 환산 */
@@ -411,15 +414,16 @@ function model0() {
   const W = tr.size ? (tr.get(today()) ?? [...tr.values()].pop()) : null;
   const prior = cfg.tdee0 > 0 ? cfg.tdee0 : (W ? Math.round(W * 31 / 10) * 10 : 2200);
   const T = today(), byDay = kcalByDay(), byReal = kcalByDay(true);
+  const fast = new Set(), under = new Set(); data.foods.forEach((f) => { if (f.src === 'fast') fast.add(f.date); if (f.src === 'under') under.add(f.date); });
   /* 부분 기록(끼니를 빠뜨린 날): 그날 앞 7일·뒤 7일 기록일 중앙값(각 3일 이상) 중 낮은 쪽의 60% 미만이면 소모량·예상 계산에서 뺌.
      한쪽만 있으면 그쪽, 둘 다 없으면 지난 60일 중앙값. 식단을 확 줄여도 며칠 안에 새 식단을 '평소'로 봄(60일 기준이면 한 달 넘게 걸림) */
-  const rec = []; for (let i = 1; i <= 60; i++) { const v = byReal.get(addDays(T, -i)); if (v) rec.push(v); }
+  const rec = []; for (let i = 1; i <= 60; i++) { const d = addDays(T, -i), v = byReal.get(d); if (v && !fast.has(d)) rec.push(v); }
   rec.sort((a, b) => a - b);
   const med = rec.length >= 5 ? rec[rec.length >> 1] : 0;
-  const side = (d, s) => { const a = []; for (let i = 1; i <= 7; i++) { const v = byReal.get(addDays(d, s * i)); if (v) a.push(v); } return a.length >= 3 ? a.sort((x, y) => x - y)[a.length >> 1] : null; };
+  const side = (d, s) => { const a = []; for (let i = 1; i <= 7; i++) { const x = addDays(d, s * i), v = byReal.get(x); if (v && !fast.has(x)) a.push(v); } return a.length >= 3 ? a.sort((x, y) => x - y)[a.length >> 1] : null; };
   const medC = new Map(), medAt = (d) => { if (!medC.has(d)) { const b = side(d, -1), f = side(d, 1); medC.set(d, b != null && f != null ? Math.min(b, f) : b ?? f ?? med); } return medC.get(d); };
   /* 위쪽 한도: 평소의 2.5배 넘는 날은 오타(0 하나 더 붙임 등)로 보고 뺌 — 많이 먹은 날(2배 안팎)은 그대로 씀 */
-  const okK = (v, d) => { const m = medAt(d); return v >= m * 0.6 && (!m || v <= m * 2.5); };
+  const okK = (v, d) => { if (fast.has(d)) return true; const m = medAt(d); return v >= m * 0.6 && (!m || v <= m * 2.5); };
   const ok = (d) => byReal.has(d) && okK(byReal.get(d), d) && tr.has(d);
   let partial = 0; for (let i = 1; i <= 60; i++) { const d = addDays(T, -i), v = byReal.get(d); if (v && !okK(v, d)) partial++; }
   /* 실제 소모량 = 28일 창의 온전한 기록일 평균 섭취 − 추세 변화×7700/일수.
@@ -485,7 +489,7 @@ function model0() {
   /* 최근 7일(어제까지) 온전한 기록일 평균 — 3일 이상일 때만. 한 줄 코칭(더/덜 먹기) 기준 */
   let s7 = 0, n7 = 0; for (let i = 1; i <= 7; i++) { const d = addDays(T, -i); if (byReal.has(d) && okK(byReal.get(d), d)) { s7 += byReal.get(d); n7++; } }
   const t0 = T, avgK = n7 >= 3 ? s7 / n7 : null, past = [], sim = new Map();
-  for (let i = 1; i <= 30; i++) { const d = addDays(t0, -i); if (byDay.has(d) && okK(byDay.get(d), d)) past.push(d); }
+  for (let i = 1; i <= 30; i++) { const d = addDays(t0, -i); if (byDay.has(d) && !under.has(d) && okK(byDay.get(d), d)) past.push(d); }
   let slope = 0;
   if (past.length) {
     let wt = W;
@@ -686,7 +690,10 @@ const plab = (v) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾', 1: '1', 1.25: '1¼', 1
 const portDrum = (el, m, onPick) => { const hd = el.querySelector('.hd'); return Drum(hd, { h: 56, step: 0.42, axis: 'y', drag: true, start: Math.max(0, PORT.indexOf(m)), onPick: (i, done) => onPick(PORT[i], done) }); };
 
 /* ---------- 화면 ---------- */
-const dayFoods = (d) => data.foods.filter((f) => f.date === d).sort((a, b) => a.ts - b.ts);
+/* 날 표시(음식 아닌 0kcal 줄): fast = 단식(그날 적은 게 전부 — 부분 기록 판정 안 함), under = 덜 적음(소모량·예상 계산에서 뺌) */
+const MARK = { fast: '단식', under: '덜 적은 날' };
+const dayMark = (d) => (data.foods.find((f) => f.date === d && MARK[f.src]) || {}).src || null;
+const dayFoods = (d) => data.foods.filter((f) => f.date === d && !MARK[f.src]).sort((a, b) => a.ts - b.ts);
 const weightOn = (d) => data.weights.find((w) => w.date === d && !w.sample) || data.weights.find((w) => w.date === d);
 const lastWeight = (d) => data.weights.filter((w) => w.date <= d).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
 const sgn = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
@@ -757,8 +764,25 @@ function render() {
     return '<button class="it' + gh + '"' + (fut ? ' tabindex="-1"' : ' data-id="' + esc(f.id) + '"') + '><span class="tm num">' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '</span>' +
       '<span class="nm">' + esc(f.name) + (f.amt ? '<small>' + esc(f.amt) + '</small>' : '') + '</span><span class="kc num">' + fmt(f.kcal * fm) + '</span>' +
       '<span class="mc num">단 ' + Math.round(f.p * fm) + ' · 탄 ' + Math.round(f.c * fm) + ' · 지 ' + Math.round(f.f * fm) + '</span></button>';
-  }).join('')) : (isToday ? '' : '<div class="empty">' + (fut ? '지난 1개월 기록이 있어야 예상해요' : '이 날 기록이 없어요') + '</div>'));
+  }).join('')) : (isToday ? '' : '<div class="empty">' + (fut ? '지난 1개월 기록이 있어야 예상해요' : '이 날 기록이 없어요') + '</div>')) + markRow(fut, open, fs.length);
   renderPad();
+}
+
+/* 날 표시 버튼: 목록을 펼쳤을 때·기록 없는 지난날·이미 표시한 날에만 보임 (앞날은 없음) */
+function markRow(fut, open, n) {
+  const m = dayMark(sel);
+  if (fut || sel > today() || !(open || m || (!n && sel !== today()))) return '';
+  return '<div class="mk">이 날<button type="button" data-mk="fast"' + (m === 'fast' ? ' class="on"' : '') + '>단식했어요</button>' +
+    '<button type="button" data-mk="under"' + (m === 'under' ? ' class="on"' : '') + '>덜 적었어요</button></div>';
+}
+function toggleMark(d, t) {
+  const old = data.foods.filter((f) => f.date === d && MARK[f.src]), same = old.some((f) => f.src === t);
+  if (old.length) removeFoods(old.map((f) => f.id));
+  if (same) { sfx('undo'); toast('표시를 지웠어요'); return; }
+  const now = Date.now();
+  data.foods.push({ id: uid(), date: d, ts: d === today() ? now : pd(d).getTime() + 20 * 3600e3, name: MARK[t], kcal: 0, p: 0, c: 0, f: 0, src: t, u: now });
+  persist(); render(); sfx('set2');
+  toast(t === 'fast' ? '단식한 날 — 적은 그대로 계산해요' : '덜 적은 날 — 소모량 계산에서 빼요');
 }
 
 /* 굴러가는 숫자: 자릿수마다 0~9 원통. 값이 바뀌면 끝자리는 연속으로 돌고, 9→0 넘어갈 때만 앞자리가 따라 굴러감(오도미터).
@@ -1175,7 +1199,7 @@ $('dayLbl').addEventListener('click', () => { if (sel !== today()) { sel = today
 function chipFoods(limit) {
   const m = new Map(), cut = Date.now() - 60 * 864e5, h = new Date().getHours();
   data.foods.forEach((f) => {
-    if (f.src === 'manual' && f.name === '직접 입력') return;   /* 이름 없이 kcal만 쓴 건 자주에 안 넣음 */
+    if ((f.src === 'manual' && f.name === '직접 입력') || MARK[f.src]) return;   /* 이름 없이 kcal만 쓴 건 자주에 안 넣음 */
     const k = f.name + '|' + (f.amt || '');
     const o = m.get(k) || { f, n: 0, h: 0, last: 0 };
     if (f.ts >= cut) { o.n++; const dh = Math.abs(new Date(f.ts).getHours() - h); if (Math.min(dh, 24 - dh) <= 2) o.h++; }
@@ -1556,6 +1580,7 @@ let editing = null;
 $('list').addEventListener('click', (e) => {
   if (e.target.closest('#sumBtn')) { listOpen = listOpen === sel ? null : sel; render(); return; }
   if (e.target.closest('#planBtn')) { confirmPlan(); return; }
+  const mb = e.target.closest('[data-mk]'); if (mb) { toggleMark(sel, mb.dataset.mk); return; }
   const b = e.target.closest('.it'); if (!b) return;
   editing = data.foods.find((f) => f.id === b.dataset.id); if (!editing) return;
   $('eN').value = editing.name; $('eA').value = editing.amt || '';
@@ -1681,7 +1706,7 @@ async function ghPull() {
   return { sha: j.sha, doc: txt.trim() ? JSON.parse(txt) : null };
 }
 /* 밖에서 들어온 기록 검사: 형식이 맞는 것만 받음 */
-const ID_RE = /^[\w.-]{1,64}$/, D_RE = /^\d{4}-\d\d-\d\d$/, SRC = ['ai', 'photo', 'manual', 'chip', 'plan'];
+const ID_RE = /^[\w.-]{1,64}$/, D_RE = /^\d{4}-\d\d-\d\d$/, SRC = ['ai', 'photo', 'manual', 'chip', 'plan', 'fast', 'under'];
 const okF = (x) => !!x && ID_RE.test(String(x.id)) && typeof x.date === 'string' && D_RE.test(x.date) && num(x.ts) && typeof x.name === 'string' && x.name.length <= 60 &&
   (x.amt === undefined || (typeof x.amt === 'string' && x.amt.length <= 40)) && ['kcal', 'p', 'c', 'f'].every((k) => num(x[k]) && x[k] >= 0) && (x.u === undefined || num(x.u)) && (x.src === undefined || SRC.includes(x.src));
 const okW = (x) => !!x && ID_RE.test(String(x.id)) && typeof x.date === 'string' && D_RE.test(x.date) && num(x.kg) && x.kg >= 20 && x.kg <= 300 && (x.u === undefined || num(x.u));
@@ -1708,7 +1733,7 @@ function merge(doc) {
 function docText() {
   const head = {
     app: 'food-log', updated: new Date().toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-    note: '음식 1개 = 1줄. date=먹은 날, ts=기록 시각(epoch ms), name=음식, amt=양, kcal, p=단백질 g, c=탄수화물 g, f=지방 g, src=ai|photo|manual|chip|plan(어떻게 기록했는지, plan=예상대로 1탭), u=수정 시각. weights: 날짜별 몸무게 kg(하루 1개). deleted=삭제된 id.',
+    note: '음식 1개 = 1줄. date=먹은 날, ts=기록 시각(epoch ms), name=음식, amt=양, kcal, p=단백질 g, c=탄수화물 g, f=지방 g, src=ai|photo|manual|chip|plan|fast|under(어떻게 기록했는지, plan=예상대로 1탭, fast=단식한 날 표시·under=덜 적은 날 표시 — 둘 다 kcal 0인 표시 줄), u=수정 시각. weights: 날짜별 몸무게 kg(하루 1개). deleted=삭제된 id.',
     settings: { goal: cfg.goal, wk: cfg.wk, gpk: cfg.gpk, tdee0: cfg.tdee0 }
   };
   const fs = sortF(realF()), ws = sortW(realW());
