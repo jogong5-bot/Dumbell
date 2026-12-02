@@ -755,8 +755,9 @@ function render() {
   const gh = fut ? ' gh' : '', fm = sm ? sm.f : 1;
   if (navFast) { listDirty = true; return; }   /* 빨리 넘기는 동안은 목록·패드를 다시 그리지 않음 (놓으면 한 번) */
   listDirty = false;
-  /* 기본은 대표 음식만 한 줄 (kcal 큰 3개, 먹은 순서대로) · 탭하면 전부 펼쳐 고치기 */
-  const open = listOpen === sel, top = fs.slice().sort((a, b) => b.kcal - a.kcal).slice(0, 3).sort((a, b) => a.ts - b.ts);
+  /* 기본은 대표 음식만 한 줄 (kcal 큰 3개, 큰 것부터 = 메인 음식이 맨 앞) · 이름 없는 직접 입력·예상대로는 뒤로 · 탭하면 전부 펼쳐 고치기 */
+  const gen = (f) => (f.src === 'manual' && f.name === '직접 입력') || f.src === 'plan' ? 1 : 0;
+  const open = listOpen === sel, top = fs.slice().sort((a, b) => gen(a) - gen(b) || b.kcal - a.kcal).slice(0, 3);
   const sum = fs.length ? '<button type="button" class="sum' + (fut ? ' fu' : '') + '" id="sumBtn"><span class="sn">' + top.map((f) => esc(f.name)).join(' · ') +
     (fs.length > 3 ? ' <small>외 ' + (fs.length - 3) + '</small>' : '') + '</span><span class="sx">' + (open ? '접기' : fs.length + '개 ›') + '</span></button>' : '';
   $('list').innerHTML = sum + (fs.length ? (!open ? '' : fs.map((f) => {
