@@ -418,23 +418,50 @@ function model0() {
   const med = rec.length >= 5 ? rec[rec.length >> 1] : 0;
   const side = (d, s) => { const a = []; for (let i = 1; i <= 7; i++) { const v = byReal.get(addDays(d, s * i)); if (v) a.push(v); } return a.length >= 3 ? a.sort((x, y) => x - y)[a.length >> 1] : null; };
   const medC = new Map(), medAt = (d) => { if (!medC.has(d)) { const b = side(d, -1), f = side(d, 1); medC.set(d, b != null && f != null ? Math.min(b, f) : b ?? f ?? med); } return medC.get(d); };
-  const okK = (v, d) => v >= medAt(d) * 0.6;
+  /* 위쪽 한도: 평소의 2.5배 넘는 날은 오타(0 하나 더 붙임 등)로 보고 뺌 — 많이 먹은 날(2배 안팎)은 그대로 씀 */
+  const okK = (v, d) => { const m = medAt(d); return v >= m * 0.6 && (!m || v <= m * 2.5); };
   const ok = (d) => byReal.has(d) && okK(byReal.get(d), d) && tr.has(d);
   let partial = 0; for (let i = 1; i <= 60; i++) { const d = addDays(T, -i), v = byReal.get(d); if (v && !okK(v, d)) partial++; }
   /* 실제 소모량 = 28일 창의 온전한 기록일 평균 섭취 − 추세 변화×7700/일수.
      창 끝(anchor) = 마지막 몸무게 이전의 가장 최근 기록일 중, 끝 14일에 온전한 기록일이 6일 이상인 날.
      못 찾으면(쉬는 중·드문드문) 마지막으로 계산된 값을 그대로 유지 — 시작값으로 되돌아가지 않음 */
   let lastW = ''; data.weights.forEach((w) => { if (w.date > lastW) lastW = w.date; });
+  /* 7일 넘게 기록을 쉰 공백: 창은 공백 뒤 날만 씀(공백 앞뒤를 한 창에 섞으면 쉬는 동안 몸무게 변화가 섭취와 안 맞음) */
+  const recD = [...byReal.keys()].sort();
+  const gapStart = (e) => { let g = null; for (let i = 1; i < recD.length && recD[i] <= e; i++) if (dayDiff(recD[i - 1], recD[i]) > 8) g = recD[i]; return g; };
+  const wByD = new Map(data.weights.map((w) => [w.date, w.kg]));
+  /* 창 끝 e 이하에서 가장 최근의 쓸 만한 창을 찾아 실측 소모량 계산 */
+  const est = (maxE) => {
+    for (let i = 1; recD.length && addDays(T, -i) >= recD[0]; i++) {
+      const e = addDays(T, -i); if (e > lastW || e > maxE || !ok(e)) continue;
+      let c14 = 0; for (let j = 0; j < 14; j++) if (ok(addDays(e, -j))) c14++;
+      if (c14 < 6) continue;
+      const g = gapStart(e), from = g && dayDiff(g, e) < 28 ? g : addDays(e, -27);
+      let s = 0, k = 0, first = null;
+      for (let d = from; d <= e; d = addDays(d, 1)) if (ok(d)) { k++; s += byReal.get(d); if (!first) first = d; }
+      if (k < 7) continue;
+      const days = dayDiff(first, e) + 1;
+      let dw = tr.get(e) - (tr.get(addDays(first, -1)) ?? tr.get(first));
+      if (from === g) {
+        /* 공백 뒤 창: 추세(EMA)는 쉬는 동안 멈춰 있다가 천천히 따라오므로 늦음 → 창 안 실제 잰 몸무게의 최소제곱 기울기로 */
+        const pts = []; for (let d = first; d <= e; d = addDays(d, 1)) if (wByD.has(d)) pts.push([dayDiff(first, d), wByD.get(d)]);
+        if (pts.length >= 4 && pts[pts.length - 1][0] - pts[0][0] >= 6) {
+          const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+          let sxy = 0, sxx = 0; pts.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; });
+          dw = sxy / sxx * days;
+        }
+      }
+      return { obs: s / k - dw * 7700 / days, n: k, anchor: e, gap: from === g ? g : null };
+    }
+    return null;
+  };
   let tdee = prior, obs = null, conf = 0, n = 0, anchor = null;
-  for (let i = 1; i <= 120 && lastW; i++) {
-    const e = addDays(T, -i); if (e > lastW || !ok(e)) continue;
-    let c14 = 0; for (let j = 0; j < 14; j++) if (ok(addDays(e, -j))) c14++;
-    if (c14 < 6) continue;
-    let s = 0, k = 0, first = null;
-    for (let j = 27; j >= 0; j--) { const d = addDays(e, -j); if (ok(d)) { k++; s += byReal.get(d); if (!first) first = d; } }
-    if (k < 7) continue;
-    const t0 = tr.get(addDays(first, -1)) ?? tr.get(first);
-    obs = s / k - (tr.get(e) - t0) * 7700 / (dayDiff(first, e) + 1); n = k; anchor = e; break;
+  const r0 = lastW ? est(lastW) : null;
+  if (r0) {
+    ({ obs, n, anchor } = r0);
+    /* 공백 뒤 첫 4주는 공백 전 값과 섞음 ((돌아온 뒤 온전한 기록일 ÷ 28)²) — 짧은 창 하나로 크게 흔들리지 않게 */
+    const r1 = r0.gap ? est(addDays(r0.gap, -1)) : null;
+    if (r1) obs = r1.obs + (obs - r1.obs) * Math.min(1, (n / 28) ** 2);
   }
   if (obs != null) {
     /* 반영 비율은 누적 기록량 기준(21일 = 100%) — 며칠 쉬었다고 줄지 않음 */
@@ -445,7 +472,8 @@ function model0() {
   const stale = anchor ? dayDiff(anchor, addDays(T, -1)) : null;
   tdee = Math.max(1200, Math.min(5000, tdee));
   const gk = goalKg(W), rate = W ? gk / W : 0;
-  const target = Math.max(KMIN, Math.round((tdee + (W ? gk * 7700 / 7 : 0)) / 10) * 10);
+  /* 몸무게를 아직 안 쟀어도 목표 속도(kg/주)를 직접 정했으면 그만큼 빼거나 더함 */
+  const target = Math.max(KMIN, Math.round((tdee + (W || typeof cfg.wk === 'number' ? gk * 7700 / 7 : 0)) / 10) * 10);
   const P = Math.round((W || 70) * cfg.gpk), F = Math.round(target * 0.25 / 9), C = Math.max(0, Math.round((target - 4 * P - 9 * F) / 4));
   /* 몸무게 기준 하루 kcal 조정(양수 = 더 먹어야 함): 최근 14일 추세 속도 vs 목표 속도. 14일 중 3번 이상 잰 경우만 */
   let wN = 0; data.weights.forEach((x) => { if (x.date > addDays(T, -14) && x.date <= T) wN++; });
@@ -1322,6 +1350,7 @@ function openMan() { ['mK', 'mP', 'mN'].forEach((id) => { $(id).value = ''; }); 
   $('manF').addEventListener('submit', (e) => {
     e.preventDefault();
     const kcal = nn($('mK').value); if (!(kcal > 0)) { $('mK').focus(); return; }
+    if (kcal > 3000 && !confirm(fmt(kcal) + ' kcal — 한 번에 이만큼 맞나요?')) { $('mK').focus(); return; }
     const name = $('mN').value.trim() || '직접 입력', ids = addFoods([{ name, amt: '', kcal, p: nn($('mP').value), c: 0, f: 0 }], 'manual');
     $('man').close(); toast(name + ' · ' + fmt(kcal) + ' kcal', () => removeFoods(ids));
   });
@@ -1590,7 +1619,7 @@ function openHist() {
     '<div>기록 반영<b class="num">' + (M.obs == null ? '시작값 사용' : M.n + '일 · ' + Math.round(M.conf * 100) + '%') + '</b></div>' +
     '<div>오늘 목표<b class="num">' + fmt(M.target) + ' kcal</b></div></div>' + chartK(M) +
     '<p class="st">' + (M.obs == null ? '7일 이상 먹은 것과 몸무게를 함께 기록하면 실제 소모량을 계산해 목표를 자동으로 맞춰요.' : '실측 소모량 ' + fmt(M.obs) + ' kcal를 ' + Math.round(M.conf * 100) + '% 반영 (누적 21일 기록이면 100%).' +
-      (M.stale > 0 ? ' 최근 기록이 뜸해서 ' + M.stale + '일 전 값을 유지 중 — 14일 중 6일 이상 적으면 다시 갱신돼요.' : '')) +
+      (M.stale > 7 ? ' 최근 기록이 뜸해서 ' + M.stale + '일 전 값을 유지 중 — 14일 중 6일 이상 적으면 다시 갱신돼요.' : '')) +
     (M.partial ? ' 지난 60일 중 끼니를 빠뜨린 것 같은 ' + M.partial + '일(앞뒤 1주 평소의 60% 미만)은 계산에서 뺐어요.' : '') + '</p>';
   $('hist').showModal();
 }
