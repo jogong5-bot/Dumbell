@@ -1,19 +1,18 @@
-# HANDOFF — Fool 식단 앱: 기록 누락·오타 견고성 개선 끝 (2026-12-02)
+# HANDOFF — Fool 식단 앱: 키보드가 입력 시트 가리는 문제 (2026-12-02)
 
 ## 지금 하던 일
-지난 핸드오프의 5개 전부 완료·main 배포(커밋 a0b9791, da3ebcf). 남은 작업 없음.
-- 오타: 평소 2.5배 넘는 날 계산 제외 + 직접 입력 3000kcal 초과 확인
-- 공백 복귀: 7일 넘는 공백 뒤 창, 실측 몸무게 최소제곱, 공백 전 값과 (n/28)² 섞기 (복귀 7일째 1842→2300±42)
-- 몸무게 없어도 cfg.wk 반영, '유지 중' 문구는 7일 넘을 때만
-- 날 표시: 펼친 목록 아래 '단식했어요/덜 적었어요' 토글 = src fast/under 0kcal 줄 (`MARK`, `dayMark`, `markRow`, `toggleMark`)
+'＋직접' 시트가 처음 열 때 아이폰 키보드에 가려지던 문제 수정·main 배포(커밋 61472cc).
+- `fitSheets()` (food/index.html, `fitBar` 아래): 키보드 높이만큼 열린 `dialog.sheet`에 marginBottom, maxHeight = 보이는 높이−8.
+- visualViewport resize/scroll + 시트 focusin(즉시·0.3초 뒤)에서 실행, close 때 원래대로.
+- 카드·고치기 시트에도 같이 적용됨.
 
 ## 다음 할 일
-1. 사용자가 폰에서 날 표시 버튼 위치·느낌 확인 → 피드백 반영.
-2. (선택) 공백 28일 지난 뒤(창이 공백 뒤 28일 넘으면) 다시 EMA 차이로 돌아가 −40 정도 늦음 — 필요하면 손보기.
-3. (선택) 빠뜨린 날이 한 주에 4일 몰리면 일부 통과하는 문제(medAt 한쪽 중앙값) 그대로.
+1. 사용자가 아이폰에서 '＋직접' 처음 열 때 kcal 칸이 보이는지 확인 → 아직 가려지면 어느 버튼인지(＋직접/✎) 물어보기.
+2. (이전부터) 날 표시 버튼(단식했어요/덜 적었어요) 위치·느낌 피드백 기다리는 중.
+3. (선택) 공백 28일 뒤 EMA 복귀 시 −40 늦음, 한 주 4일 누락 일부 통과 — 그대로.
 
 ## 주의할 점
-- 앱 스크립트 전체가 IIFE라 밖에서 함수 접근 불가 — 시험은 마지막 `})();` 앞에 코드 끼워 넣은 사본으로.
-- 브라우저 확인: Playwright 크롬 없음 → Edge 헤드리스(`msedge.exe --headless=new --dump-dom/--screenshot`)로 됨.
-- 계산 시험 장치(임시폴더, 사라질 수 있음): 이번 세션 scratchpad의 h.js·sim.js·run.js·t2.js·t3.js (`F=파일 node run.js`로 옛/새 비교).
-- 원격 이름은 `dumbell`, 배포 = `git push dumbell master:main`.
+- 진짜 아이폰 키보드로는 시험 못 함. Edge 헤드리스에서 innerHeight를 +300으로 속여 시트가 300px 올라가고 닫으면 풀리는 것만 확인.
+- 앱 스크립트는 IIFE → 시험은 마지막 `})();` 앞에 코드 끼운 사본으로.
+- 브라우저 확인: `msedge.exe --headless=new --dump-dom/--screenshot`.
+- 배포 = `git push dumbell master:main`.
