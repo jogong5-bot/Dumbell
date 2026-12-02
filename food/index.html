@@ -1538,7 +1538,21 @@ function fitBar() {
   b.style.transform = kb ? 'translateY(' + (-kb) + 'px)' : '';
 }
 function barDone() { $('bar').style.transform = ''; window.scrollTo(0, 0); }
-if (window.visualViewport) { visualViewport.addEventListener('resize', fitBar); visualViewport.addEventListener('scroll', fitBar); }
+/* 아래 시트(직접 입력·카드·고치기)도 같은 문제 — 키보드가 덮으면 시트를 키보드 위로 올리고 높이를 보이는 영역에 맞춤 */
+function fitSheets() {
+  const v = window.visualViewport; if (!v) return;
+  const kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop));
+  document.querySelectorAll('dialog.sheet').forEach((d) => {
+    const on = d.open && kb;
+    d.style.marginBottom = on ? kb + 'px' : '';
+    d.style.maxHeight = on ? Math.round(v.height - 8) + 'px' : '';
+  });
+}
+document.querySelectorAll('dialog.sheet').forEach((d) => {
+  d.addEventListener('focusin', () => { fitSheets(); setTimeout(fitSheets, 300); });
+  d.addEventListener('close', () => { d.style.marginBottom = ''; d.style.maxHeight = ''; if (window.scrollY) window.scrollTo(0, 0); });
+});
+if (window.visualViewport) { const fitAll = () => { fitBar(); fitSheets(); }; visualViewport.addEventListener('resize', fitAll); visualViewport.addEventListener('scroll', fitAll); }
 $('q').addEventListener('focus', () => { fitBar(); setTimeout(fitBar, 300); });
 $('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) { $('bar').hidden = true; barDone(); } }, 150));
 $('bar').addEventListener('submit', (e) => {
