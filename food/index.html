@@ -177,12 +177,14 @@ dialog.sheet[open]{animation:up .22s ease-out}
 .sh{padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .grab{width:36px;height:5px;border-radius:3px;background:var(--faint);margin:0 auto 12px}
 .sh h2{font-size:18px;margin:0 0 12px}
+.dtag{color:var(--accTxt);font-size:14px;font-weight:700;margin-bottom:6px}.dtag:empty{display:none}
 .cstat{color:var(--sub);font-size:14px;margin-bottom:8px;min-height:1px}
 .cstat.busy::after{content:'';display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid var(--faint);border-top-color:var(--ink);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .thumb{width:72px;height:72px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 8px}
 .cr{padding:10px 0;border-bottom:.5px solid var(--line);clear:both}
 .crh{display:flex;gap:8px;align-items:center}
+.cr input.miss{box-shadow:inset 0 -2px 0 var(--red);background:#FDECEA}.cr input.miss::placeholder{color:var(--red)}
 .crh input{flex:1;border:0;background:transparent;font-size:17px;font-weight:600;padding:4px 0;outline:none}
 .x{width:36px;height:36px;color:var(--mute);font-size:22px;border-radius:10px}
 .crm{display:block;width:100%;text-align:left;color:var(--sub);font-size:14px;padding:4px 0 8px}
@@ -271,6 +273,7 @@ dialog.sheet[open]{animation:up .22s ease-out}
 <dialog class="sheet" id="card"><div class="sh">
   <div class="grab"></div>
   <img class="thumb" id="cImg" alt="" hidden>
+  <div class="dtag" id="cD"></div>
   <div class="cstat" id="cStat"></div>
   <div id="cItems"></div>
   <div class="cq" id="cQ" hidden></div>
@@ -281,6 +284,7 @@ dialog.sheet[open]{animation:up .22s ease-out}
 
 <dialog class="sheet" id="man"><form class="sh" id="manF" autocomplete="off">
   <div class="grab"></div>
+  <div class="dtag" id="mD"></div>
   <label class="fld">kcal<input id="mK" type="number" inputmode="decimal" enterkeyhint="next" required style="height:56px;font-size:24px;font-weight:600;color:var(--ink)"></label>
   <label class="fld">단백질 g (몰라도 돼요)<input id="mP" type="number" inputmode="decimal" enterkeyhint="next"></label>
   <label class="fld">음식 이름 (몰라도 돼요)<input id="mN" maxlength="60" enterkeyhint="done"></label>
@@ -736,7 +740,9 @@ const dayFoods = (d) => data.foods.filter((f) => f.date === d && !MARK[f.src]).s
 const weightOn = (d) => data.weights.find((w) => w.date === d && !w.sample) || data.weights.find((w) => w.date === d);
 const lastWeight = (d) => data.weights.filter((w) => w.date <= d).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
 const sgn = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
-let mode = 'main', wVal = 70, lastAdd = [];
+let mode = 'main', wVal = 70, lastAdd = [], wDate = null, inDate = null;   /* wDate·inDate = 몸무게·음식 입력을 연 날 */
+/* 그 날에 추가한 가장 최근 묶음 (패드 되돌리기용) */
+const lastFor = (d) => { for (let i = lastAdd.length - 1; i >= 0; i--) if (data.foods.some((f) => f.date === d && lastAdd[i].includes(f.id))) return lastAdd[i]; return null; };
 /* 한 줄 코칭(어느 날을 보든 항상): 최근 7일 평균 섭취 vs 목표 → 너무 적게/많이 (50 단위, ±100 미만이면 잘 먹는 중).
    기록 kcal과 몸무게가 150 kcal 넘게 다르거나 기록이 부족하면 몸무게를 믿음 — 빠뜨린 기록은 kcal를 적게 보이게 하지만 몸무게는 거짓말 안 함.
    화면엔 글자(c.word)만, 숫자 근거(c.why)는 탭하면 열리는 추세 시트에 */
@@ -1043,7 +1049,8 @@ function stepDay(d) {
   const el = $('ch'); let dn = null;
   const unit = () => { const r = el.querySelector('.cv').getBoundingClientRect(); return { r, k: CW / r.width }; };
   el.addEventListener('pointerdown', (e) => {
-    if (!ch || ch.pos == null) return; try { el.setPointerCapture(e.pointerId); } catch (er) {}
+    if (!ch || ch.pos == null || mode === 'weight') return;   /* 몸무게 적는 중엔 날짜 이동 잠금 */
+    try { el.setPointerCapture(e.pointerId); } catch (er) {}
     const t = performance.now();
     dn = { x: e.clientX, p0: ch.pos, moved: false, s: [[t, ch.pos]] };
     ch.tgt = ch.pos; ch.drag = true; ch.follow = true; ch.tau = 0; runStrip();
@@ -1125,7 +1132,7 @@ function renderPad() {
     ['prev', 'cor', ic(I.left), '전날'], ['photo', 'arm', ic(I.cam), '사진'], ['next', 'cor', ic(I.right), '다음날'],
     ['weight', 'arm', ic(I.scale), '몸무게', false, isToday && !weightOn(sel)], ['write', 'go', ic(I.pen, 28), ''], ['fav', 'arm', ic(I.star), '자주', !data.foods.length],
     /* 오늘(기록 없으면) = 예상대로 · 오늘이 아닌 날: 오른쪽 아래 = 오늘 (추세는 코칭 글자를 탭해도 열림). 예상대로가 그 자리를 쓰면 오늘은 왼쪽 아래 */
-    planOK && !isToday ? ['today', 'arm tdk', ic(I.today), '오늘'] : ['undo', 'cor', ic(I.undo, 20), '되돌리기', !lastAdd.length], ['manual', 'arm', ic(I.plus), '직접'],
+    planOK && !isToday ? ['today', 'arm tdk', ic(I.today), '오늘'] : ['undo', 'cor', ic(I.undo, 20), '되돌리기', !lastFor(sel)], ['manual', 'arm', ic(I.plus), '직접'],
     planOK ? ['plan', 'go', ic(I.check, 26), '예상대로'] : isToday ? ['trend', 'cor', ic(I.trend, 20), '추세'] : ['today', 'arm tdk', ic(I.today), '오늘']
   ];
   const html = K.map(([k, cls, inner, lab, dis, dot]) => '<button type="button" class="k ' + cls + '"' + (k ? ' data-k="' + k + '" aria-label="' + AL[k] + '"' : ' tabindex="-1" aria-hidden="true"') + (dis ? ' disabled' : '') + '>' +
@@ -1142,23 +1149,28 @@ function stepW(d) {
 }
 function act(k) {
   if (k === 'today') { if (sel !== today()) { if (ch) ch.follow = false; sel = today(); navAt = Date.now(); vib(); sfx('tick'); render(); } }
-  else if (k === 'photo') $('file').click();
-  else if (k === 'write') { $('bar').hidden = false; $('q').focus(); }
+  else if (k === 'photo') { inDate = sel; $('file').click(); }   /* 입력을 연 날을 기억 — 도중에 날짜가 바뀌어도 그날에 저장 */
+  else if (k === 'write') { inDate = sel; $('bar').hidden = false; $('q').focus(); }
   else if (k === 'manual') openMan();
   else if (k === 'plan') confirmPlan();
   else if (k === 'trend') openHist();
-  else if (k === 'undo') { const ids = lastAdd[lastAdd.length - 1]; if (!ids) return; const n = data.foods.filter((f) => ids.includes(f.id)).map((f) => f.name); removeFoods(ids); sfx('undo'); toast('되돌림: ' + n.join(', ')); }
-  else if (k === 'weight') { const w = weightOn(sel) || lastWeight(sel); wVal = w ? w.kg : (model().W ? r1(model().W) : 70); mode = 'weight'; render(); }
+  else if (k === 'undo') { const ids = lastFor(sel); if (!ids) return;   /* 보고 있는 날에 추가한 것만 — 안 보이는 다른 날 기록은 안 지움 */ const n = data.foods.filter((f) => ids.includes(f.id)).map((f) => f.name); removeFoods(ids); sfx('undo'); toast('되돌림: ' + n.join(', ')); }
+  else if (k === 'weight') { const w = weightOn(sel) || lastWeight(sel); wVal = w ? w.kg : (model().W ? r1(model().W) : 70); wDate = sel; mode = 'weight'; render(); }
   else if (k === 'wx') { mode = 'main'; render(); }
   else if (k === 'wok') {
-    const kg = r1(wVal), w = weightOn(sel);
-    const now = Date.now(), tm = sel === today() ? { t: now } : {};   /* 오늘 잰 값은 잰 시각을 같이 저장 → 아침 기준으로 환산 */
+    const d = wDate || sel, kg = r1(wVal), w = weightOn(d);
+    const now = Date.now(), tm = d === today() ? { t: now } : {};   /* 오늘 잰 값은 잰 시각을 같이 저장 → 아침 기준으로 환산 */
     if (w && !w.sample) { w.kg = kg; w.u = now; Object.assign(w, tm); }
-    else { if (w) data.weights = data.weights.filter((x) => x !== w); data.weights.push({ id: uid(), date: sel, kg, u: now, ...tm }); }   /* 샘플 날에 재면 진짜 기록으로 바꿈 */
+    else { if (w) data.weights = data.weights.filter((x) => x !== w); data.weights.push({ id: uid(), date: d, kg, u: now, ...tm }); }   /* 샘플 날에 재면 진짜 기록으로 바꿈 */
     mode = 'main'; persist(); render(); sfx('set1'); toast('몸무게 ' + kg.toFixed(1) + ' kg');
   } else if (k === 'wdel') {
-    const w = weightOn(sel); if (!w) return;
-    data.weights = data.weights.filter((x) => x !== w); if (!w.sample) tomb(w.id); mode = 'main'; persist(); render(); sfx('undo'); toast('몸무게를 지웠어요');
+    const w = weightOn(wDate || sel); if (!w) return;
+    data.weights = data.weights.filter((x) => x !== w); if (!w.sample) tomb(w.id); mode = 'main'; persist(); render(); sfx('undo');
+    toast('몸무게 ' + w.kg.toFixed(1) + ' kg 지웠어요', () => {   /* 되돌리기: 지운 값·잰 시각 그대로 (새 id — 지운 id는 삭제 목록에 남음) */
+      if (weightOn(w.date) && !weightOn(w.date).sample) return;
+      data.weights = data.weights.filter((x) => x.date !== w.date);
+      data.weights.push(w.sample ? w : { ...w, id: uid(), u: Date.now() }); persist(); render(); sfx('set1');
+    });
   }
 }
 /* 누르기: 몸무게 ±는 누르는 즉시(길게 = 반복), 몸무게 모드에서 패드를 위아래로 밀면 조그(14px = 0.1kg),
@@ -1237,7 +1249,7 @@ $('hero').addEventListener('click', (e) => {
   else if (e.target.closest('.big,#lbl')) { wDet = !wDet; render(); }   /* 몸무게 탭 = 실제 잰 값·시각 (아침 기준으로 바꾼 날만 글자가 바뀜) */
 });
 document.querySelector('.side').addEventListener('click', () => { macDet = !macDet; render(); });   /* 영양소 탭 = 탄수·지방 숫자 */
-$('dayLbl').addEventListener('click', () => { if (sel !== today()) { sel = today(); navAt = Date.now(); render(); } });
+$('dayLbl').addEventListener('click', () => { if (sel !== today() && mode === 'main') { sel = today(); navAt = Date.now(); render(); } });
 
 /* ---------- ★ 자주 먹는 음식 (최근 60일 빈도 + 지금 시간대 ±2시간 ×2) ---------- */
 function chipFoods(limit) {
@@ -1314,7 +1326,7 @@ function favShowM() {
   $('fw').classList.toggle('mx', fav.m !== 1);
 }   /* 누른 채 밀기: 30px = 한 줄, 36px 넘게 아래로 = 취소 */
 function favOpen() {
-  if (fav.api) fav.api.stop();
+  if (fav.api) fav.api.stop(); fav.d = sel;
   $('toast').classList.remove('on');   /* 직전 기록 알림이 렌즈 위를 덮어 탭을 먹지 않게 */
   fav.items = chipFoods(15); if (!fav.items.length) return false;
   $('fwD').querySelector('.tr').innerHTML = fav.items.map((x) => '<div class="r"><span class="fn">' + esc(x.name) + (x.amt ? '<small>' + esc(x.amt) + '</small>' : '') + '</span><em class="num">' + fmt(x.kcal) + '</em></div>').join('');
@@ -1330,7 +1342,7 @@ function favClose() {
   if (!fav.open) return; fav.open = false; fav.tap = false; $('fw').classList.remove('cx', 'hz', 'tp'); if (fav.api) fav.api.stop(); if (fav.g) { clearInterval(fav.g.edI); fav.g.ed = 0; }
   const w = $('fw'); w.classList.add('out'); setTimeout(() => { if (!fav.open) w.hidden = true; }, 160);
 }
-function favAdd(f) { const ids = addFoods([f], 'chip'); toast(f.name + ' · ' + fmt(f.kcal) + ' kcal', () => removeFoods(ids)); }
+function favAdd(f) { const ids = addFoods([f], 'chip', fav.d); toast(f.name + ' · ' + fmt(f.kcal) + ' kcal', () => removeFoods(ids)); }
 function favCommit() {
   if (fav.g) { clearInterval(fav.g.edI); fav.g.ed = 0; }
   const f = fav.items[fav.api.cur], m = fav.m; favClose(); if (!f) return;
@@ -1379,10 +1391,10 @@ function confirmPlan() {
 }
 
 /* ---------- 기록 추가·삭제 ---------- */
-function addFoods(items, src) {
-  const now = Date.now(), ids = [];
+function addFoods(items, src, d) {
+  d = d || sel; const now = Date.now(), ids = [];
   items.forEach((x, i) => {
-    const o = { id: uid(), date: sel, ts: sel === today() ? now + i : pd(sel).getTime() + i, name: x.name.slice(0, 60), kcal: nn(x.kcal), p: nn(x.p), c: nn(x.c), f: nn(x.f), src, u: now };
+    const o = { id: uid(), date: d, ts: d === today() ? now + i : pd(d).getTime() + i, name: x.name.slice(0, 60), kcal: nn(x.kcal), p: nn(x.p), c: nn(x.c), f: nn(x.f), src, u: now };
     if (x.amt) o.amt = String(x.amt).slice(0, 40);
     data.foods.push(o); ids.push(o.id);
   });
@@ -1410,7 +1422,9 @@ function toast(msg, undo) {
 const card = { rows: [], conv: null, q: null, busy: false, gen: 0, src: 'manual', text: '' };
 const rowFrom = (x, open) => ({ name: x.name || '', amt: x.amt || '', kcal: nn(x.kcal), p: nn(x.p), c: nn(x.c), f: nn(x.f), m: 1, open: !!open, ka: !x.kcal });
 /* 직접 입력: kcal만 있어도 기록 (단백질·이름은 선택, 탄수·지방 0) */
-function openMan() { ['mK', 'mP', 'mN'].forEach((id) => { $(id).value = ''; }); $('man').showModal(); $('mK').focus(); }
+function openMan() { inDate = sel; ['mK', 'mP', 'mN'].forEach((id) => { $(id).value = ''; }); $('mD').textContent = dayTag(inDate); $('man').showModal(); $('mK').focus(); }
+/* 입력창 맨 위 날짜 (오늘이 아닐 때만) */
+const dayTag = (d) => { if (!d || d === today()) return ''; const o = dayDiff(today(), d); return (o === -1 ? '어제' : o === 1 ? '내일' : o < 0 ? -o + '일 전' : o + '일 뒤') + ' · ' + md(d) + '에 기록'; };
 (() => {
   const nx = { mK: 'mP', mP: 'mN' };
   $('manF').addEventListener('keydown', (e) => { if (e.key === 'Enter' && nx[e.target.id]) { e.preventDefault(); $(nx[e.target.id]).focus(); } });
@@ -1419,12 +1433,13 @@ function openMan() { ['mK', 'mP', 'mN'].forEach((id) => { $(id).value = ''; }); 
     e.preventDefault();
     const kcal = nn($('mK').value); if (!(kcal > 0)) { $('mK').focus(); return; }
     if (kcal > 3000 && !confirm(fmt(kcal) + ' kcal — 한 번에 이만큼 맞나요?')) { $('mK').focus(); return; }
-    const name = $('mN').value.trim() || '직접 입력', ids = addFoods([{ name, amt: '', kcal, p: nn($('mP').value), c: 0, f: 0 }], 'manual');
+    const name = $('mN').value.trim() || '직접 입력', ids = addFoods([{ name, amt: '', kcal, p: nn($('mP').value), c: 0, f: 0 }], 'manual', inDate);
     $('man').close(); toast(name + ' · ' + fmt(kcal) + ' kcal', () => removeFoods(ids));
   });
 })();
 function openCard(rows, stat, src, img) {
   card.rows = rows; card.stat = stat || ''; card.src = src || 'manual'; card.q = null; card.busy = false; card.gen++;
+  card.date = inDate || sel; $('cD').textContent = dayTag(card.date);
   $('cImg').hidden = !img; if (img) $('cImg').src = 'data:image/jpeg;base64,' + img;
   renderCard(); if (!$('card').open) $('card').showModal();
 }
@@ -1435,10 +1450,10 @@ function rowLine(r) {
 function renderCard() {
   const st = $('cStat'); st.textContent = card.stat; st.classList.toggle('busy', card.busy);
   $('cItems').innerHTML = card.rows.map((r, i) =>
-    '<div class="cr" data-i="' + i + '"><div class="crh"><input data-k="name" value="' + esc(r.name) + '" placeholder="음식 이름" maxlength="60"><button class="x" data-act="rm" aria-label="빼기">×</button></div>' +
+    '<div class="cr' + (r.bad ? ' bad' : '') + '" data-i="' + i + '"><div class="crh"><input data-k="name"' + (r.bad && !r.name.trim() ? ' class="miss"' : '') + ' value="' + esc(r.name) + '" placeholder="음식 이름" maxlength="60"><button class="x" data-act="rm" aria-label="빼기">×</button></div>' +
     '<button class="crm" data-act="tog">' + rowLine(r) + '</button>' +
     drumHtml('hd', PORT.map(plab)) +
-    (r.open ? '<div class="ed"><label>kcal<input data-k="kcal" type="number" inputmode="decimal" value="' + (r.kcal || '') + '" placeholder="자동"></label><label>단백질 g<input data-k="p" type="number" inputmode="decimal" value="' + (r.p || '') + '"></label><label>탄수 g<input data-k="c" type="number" inputmode="decimal" value="' + (r.c || '') + '"></label><label>지방 g<input data-k="f" type="number" inputmode="decimal" value="' + (r.f || '') + '"></label></div>' +
+    (r.open ? '<div class="ed"><label>kcal<input data-k="kcal"' + (r.bad && !(r.kcal > 0) ? ' class="miss"' : '') + ' type="number" inputmode="decimal" value="' + (r.kcal || '') + '" placeholder="자동"></label><label>단백질 g<input data-k="p" type="number" inputmode="decimal" value="' + (r.p || '') + '"></label><label>탄수 g<input data-k="c" type="number" inputmode="decimal" value="' + (r.c || '') + '"></label><label>지방 g<input data-k="f" type="number" inputmode="decimal" value="' + (r.f || '') + '"></label></div>' +
       '<div style="font-size:11px;color:var(--mute);margin-top:4px">' + esc(r.amt || '1인분') + ' 기준 · kcal 비우면 단백질·탄수×4 + 지방×9</div>' : '') +
     '</div>').join('');
   $('cItems').querySelectorAll('.cr').forEach((el) => {
@@ -1456,7 +1471,7 @@ function renderTot() {
   const t = card.rows.reduce((a, r) => ({ k: a.k + r.kcal * r.m, p: a.p + r.p * r.m, c: a.c + r.c * r.m, f: a.f + r.f * r.m }), { k: 0, p: 0, c: 0, f: 0 });
   $('cTot').textContent = fmt(t.k);
   $('cMac').textContent = card.rows.length ? '단 ' + Math.round(t.p) + ' · 탄 ' + Math.round(t.c) + ' · 지 ' + Math.round(t.f) : '';
-  $('cOk').disabled = card.busy || !card.rows.some((r) => r.name.trim() && r.kcal > 0);
+  $('cOk').disabled = card.busy || !card.rows.some((r) => !rowEmpty(r));
 }
 $('cItems').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1468,6 +1483,7 @@ $('cItems').addEventListener('click', (e) => {
 $('cItems').addEventListener('input', (e) => {
   const k = e.target.dataset.k; if (!k) return;
   const el = e.target.closest('.cr'), r = card.rows[+el.dataset.i]; if (!r) return;
+  if (e.target.classList.contains('miss') && e.target.value.trim()) e.target.classList.remove('miss');
   if (k === 'name') r.name = e.target.value;
   else {
     r[k] = nn(e.target.value);
@@ -1480,10 +1496,19 @@ $('cItems').addEventListener('input', (e) => {
 $('cAdd').addEventListener('click', () => { card.rows.push(rowFrom({}, true)); renderCard(); const ins = $('cItems').querySelectorAll('input[data-k="name"]'); if (ins.length) ins[ins.length - 1].focus(); });
 $('cNo').addEventListener('click', () => $('card').close());
 $('card').addEventListener('close', () => { card.gen++; card.busy = false; });
+/* 빈 줄(이름·숫자 다 없음)만 조용히 뺌 — 덜 채운 줄은 빼지 않고 표시해서 그 칸으로 이동 (빼려면 ×) */
+const rowEmpty = (r) => !r.name.trim() && !(r.kcal > 0) && !r.p && !r.c && !r.f;
 $('cOk').addEventListener('click', () => {
-  const rows = card.rows.filter((r) => r.name.trim() && r.kcal > 0);
-  if (!rows.length) return;
-  const ids = addFoods(rows.map((r) => ({ name: r.name.trim(), amt: scaleAmt(r.amt, r.m), kcal: r.kcal * r.m, p: r.p * r.m, c: r.c * r.m, f: r.f * r.m })), card.src);
+  card.rows = card.rows.filter((r) => !rowEmpty(r));
+  const bad = card.rows.filter((r) => !(r.name.trim() && r.kcal > 0));
+  card.rows.forEach((r) => { r.bad = bad.includes(r); if (r.bad && !(r.kcal > 0)) r.open = true; });
+  if (bad.length) {
+    card.stat = '빈 칸을 채워 주세요 · 안 먹었으면 ×로 빼요'; renderCard(); sfx('edge');
+    const m = $('cItems').querySelector('input.miss'); if (m) { m.scrollIntoView({ block: 'center' }); m.focus(); }
+    return;
+  }
+  const rows = card.rows; if (!rows.length) return;
+  const ids = addFoods(rows.map((r) => ({ name: r.name.trim(), amt: scaleAmt(r.amt, r.m), kcal: r.kcal * r.m, p: r.p * r.m, c: r.c * r.m, f: r.f * r.m })), card.src, card.date);
   $('card').close();
   toast(rows.length + '개 기록 · ' + fmt(rows.reduce((a, r) => a + r.kcal * r.m, 0)) + ' kcal', () => removeFoods(ids));
 });
@@ -1855,7 +1880,8 @@ async function checkUpdate() {
   location.reload();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { if (sel !== today() && !dayFoods(sel).length) sel = today(); render(); queueSync(0); checkUpdate(); }
+  /* 빈 지난날이면 오늘로 — 단 입력 중(몸무게·글·창·★)이면 그대로 */
+  if (document.visibilityState === 'visible') { if (sel !== today() && !dayFoods(sel).length && mode === 'main' && $('bar').hidden && !document.querySelector('dialog[open]') && !fav.open) sel = today(); render(); queueSync(0); checkUpdate(); }
   else if (syncTimer) sync(false);
 });
 /* ---------- 샘플 데이터 (sample: true — GitHub에 안 올라감, 설정에서 한 번에 지움) ----------
