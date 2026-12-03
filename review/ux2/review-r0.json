@@ -1,0 +1,37 @@
+{
+  "score": 6,
+  "checklist": [
+    {
+      "item": "1. 두 앱 시작 시 콘솔 오류 0건",
+      "pass": true,
+      "evidence": "8765에서 제공하는 HTML이 작업 파일과 바이트 단위로 같음을 확인했다. 독립 프로필의 headless Edge에서 각각 6초 실행해 두 프로세스 모두 종료 코드 0, Uncaught 및 ERROR:CONSOLE 0건이었다. review/ux2/shots/rv-dumbbell.png, rv-food.png."
+    },
+    {
+      "item": "2. 보고 항목별 화면·DOM 증거",
+      "pass": false,
+      "evidence": "덤벨 1~4와 Fool의 일반 입력 화면에는 작업자 캡처가 있다. 덤벨 5의 실제 경고 유지 시간, Fool 7의 업데이트 보류, 18의 키 유무별 안내, 19의 양 수정 후 원통 동작은 보고서에 해당 상태의 화면·DOM 값이 없다. Fool 9는 한 기기에서 sample 표시가 사라져도 다른 기기의 예시와 충돌했다."
+    },
+    {
+      "item": "3. 기록 JSON 형식 유지",
+      "pass": true,
+      "evidence": "두 앱의 내보내기 필드와 읽기 규칙이 diff에서 유지됐다. Fool에서 수정한 예시를 docText로 내보내 JSON.parse와 merge로 다시 읽었다. 저장 형식은 유지되지만 ID 충돌은 5번의 결함이다."
+    },
+    {
+      "item": "4. 진도·추천·몸무게 계산 유지",
+      "pass": true,
+      "evidence": "두 HTML의 변경 구간을 대조했다. exRate, P·Pr 산출, 백오프 추천, model0, wAM, trendSeries에는 변경이 없다. 변경된 그래프 코드는 실제 합계와 예상값 선택 및 막대 색 표시다."
+    },
+    {
+      "item": "5. 핵심 동작 회귀 없음",
+      "pass": false,
+      "evidence": "Edge에서 덤벨 완료 연타 후 세트 증가는 1, 휴식 중 rest-on=true, 만료 후 rest-alarm=true였다. Fool 패드 9칸, 다음날 이동, 몸무게 모드와 저장(70.8kg), ★ ×1.5 적용 후 900kcal 저장을 확인했다. 예시 smp60_0을 화면에서 수정·저장한 후 다른 기기의 초기 예시 상태에 합치자 같은 ID가 2개였다. 해당 ID 삭제 후 둘 다 사라졌고 deleted에도 ID가 없었다. 다음 동기화 때 원격 데이터가 복원될 수 있다."
+    }
+  ],
+  "run_errors": 0,
+  "fixes": [
+    "food/index.html의 eOk 저장 처리에서 예시를 실제 기록으로 바꾸는 순간 uid()로 새 ID를 부여한다. 기존 smp ID로 이미 내보낸 기록도 merge에서 로컬 예시와 충돌하지 않게 처리하고 두 기기 병합·삭제·재동기화를 확인한다.",
+    "food/index.html의 drawChart에서 앞날 기록 여부를 kcal 합계 > 0으로 판단하지 말고 render와 동일한 음식 기록 존재 조건을 쓴다. 수정창에서 0kcal로 저장한 앞날의 숫자와 그래프를 비교한다.",
+    "index.html의 delArm·offArm 타이머를 재설정하거나 취소하고 연결 설정을 닫으면 확인을 해제한다. 이전 창에서 시작한 타이머가 새 확인 시간을 줄이거나 다시 연 창에서 첫 탭으로 연결이 해제되지 않는지 시험한다.",
+    "보고서에 덤벨 경고의 2초·4.3초 시점 표시 상태, Fool 업데이트 확인 중 입력창·★ 열기, 키 유무별 안내, 수정 후 양 원통 결과를 DOM 값 또는 캡처로 남긴다. checkUpdate에서 동기화를 기다리는 동안 열린 입력창도 reload 직전에 재확인한다."
+  ]
+}
