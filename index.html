@@ -504,15 +504,17 @@ body.rest-on #nums{opacity:1}
 body.rest-on .water{display:none}   /* 숫자 위를 선이 지나가지 않게 */
 body.rest-on .hero::before{content:'쉬는 중';font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--sub)}
 body.rest-on.rest-warn .hero::before{content:'곧 시작';color:var(--greenTxt)}
-body.rest-end .k.go:not(.next):not(.idle){background:var(--green);animation:goPulse 1.1s ease-out infinite}
-@keyframes goPulse{0%{box-shadow:0 0 0 0 rgba(36,138,61,.55)}100%{box-shadow:0 0 0 18px rgba(36,138,61,0)}}
-.rflash{position:fixed;inset:0;z-index:9;pointer-events:none;background:#248A3D;opacity:0}
+body.rest-end .k.go:not(.next):not(.idle){background:var(--blue);animation:goPulse 1.1s ease-out infinite}
+@keyframes goPulse{0%{box-shadow:0 0 0 0 rgba(10,102,209,.55)}100%{box-shadow:0 0 0 18px rgba(10,102,209,0)}}
+.rflash{position:fixed;inset:0;z-index:9;pointer-events:none;background:#0A66D1;opacity:0}
 .rflash.on{animation:rflash .9s ease-out}
 @keyframes rflash{0%{opacity:.8}100%{opacity:0}}
-/* 휴식 끝 알람: 다음 세트를 저장할 때까지 화면 전체가 초록으로 계속 반짝임 */
-body.rest-alarm .rflash{animation:rblink .8s ease-in-out infinite}
-@keyframes rblink{0%,100%{opacity:0}40%,55%{opacity:.88}}
-@media (prefers-reduced-motion:reduce){body.rest-end .k.go:not(.next):not(.idle){animation:none}.rflash.on{animation:none}body.rest-alarm .rflash{animation:none;opacity:.35}}
+/* 휴식 끝 알람: 다음 세트를 저장할 때까지 화면 전체가 파랑으로 계속 반짝임(JS가 0.4초마다 fl-on을 켜고 끔 — setThemeColor).
+   무게×횟수는 반짝임 위에 흰 판으로 떠 있어 늘 잘 보임 */
+body.rest-alarm .rflash{animation:none;opacity:1;background:rgba(10,102,209,0);transition:background-color .12s}
+body.rest-alarm.fl-on .rflash{background:rgba(10,102,209,.85)}
+body.rest-alarm #nums{position:relative;z-index:10;background:#fff;border-radius:14px;box-shadow:0 0 0 10px #fff}
+@media (prefers-reduced-motion:reduce){body.rest-end .k.go:not(.next):not(.idle){animation:none}.rflash.on{animation:none}body.rest-alarm .rflash{background:rgba(10,102,209,.35)}}
 #nums{transition:opacity .3s}
 .delta.rst{color:var(--blue)}.delta.rend{color:var(--greenTxt)}
 .delta .rtx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2904,7 +2906,17 @@ body.rest-alarm .rflash{animation:rblink .8s ease-in-out infinite}
     /* 휴식 표시는 수면 + 버튼의 '휴식 중'만 (남은 시간 숫자 없음) */
     $('rArc').setAttribute('stroke-dasharray', Math.max(0, Math.min(100, left * 1000 / rest.total * 100)) + ' 100');
   }
-  function setThemeColor() { try { const m = document.querySelector('meta[name=theme-color]'), c = '#FFFFFF'; if (m && m.content !== c) m.content = c; } catch (e) {} }
+  /* 휴식 끝 알람 반짝임: 0.4초마다 켜고 끔(JS) — 아이폰·아이패드 맨 위 상태 표시줄 색은 CSS 애니메이션을 안 따라와서,
+     반짝임 칸의 색과 theme-color를 같이 바꿔 맨 위까지 함께 깜빡이게 함 */
+  let flT = null;
+  const flStep = () => { document.body.classList.toggle('fl-on'); paintTheme(); };
+  function paintTheme() { try { const m = document.querySelector('meta[name=theme-color]'), c = document.body.classList.contains('fl-on') ? '#2F7DD8' : '#FFFFFF'; if (m && m.content !== c) m.content = c; } catch (e) {} }
+  function setThemeColor() {
+    const B = document.body, on = B.classList.contains('rest-alarm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (on && !flT) { flT = setInterval(flStep, 400); flStep(); }
+    else if (!on && flT) { clearInterval(flT); flT = null; B.classList.remove('fl-on'); }
+    paintTheme();
+  }
   function drawRest() {
     const w = $('water'), B = document.body;
     clearTimeout(restTick); restTick = null;
