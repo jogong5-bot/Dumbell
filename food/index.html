@@ -376,18 +376,57 @@ const saveCfg = () => { try { localStorage.setItem(CFGK, JSON.stringify(cfg)); }
 const tomb = (id) => { if (!data.deleted.includes(id)) data.deleted.push(id); };
 let sel = today(), dataVer = 0;
 
+/* ---------- 아무 때나 잰 몸무게 → '기상 후 소변 직후' 기준으로 환산 ----------
+   낮 동안 늘어난 무게(off) ≈ 그 전에 먹은 음식 1000kcal당 a kg + 9시 이후 깨어 있던 시간당 b kg(마신 물 등).
+   a·b는 기본값에서 시작해, 기록이 쌓이면 '환산값 − 추세'가 먹은 양·시각과 함께 움직이는 만큼 내 몸에 맞게 고침
+   (베이즈 능선 회귀 — 기록이 적거나 늘 같은 때 재면 기본값 그대로). 잰 시각 모르는 기록(지난날에 적은 값 등)은 아침으로 봄 */
+const WA0 = 0.35, WB0 = 0.03;
+const wTime = (w) => w.t ?? (!w.sample && w.u && dstr(new Date(w.u)) === w.date ? w.u : null);
+function wFeat(w) {
+  const t = wTime(w); if (t == null) return [0, 0];
+  const at = new Date(t), late = at.getHours() < 4, d = late ? addDays(w.date, -1) : w.date;   /* 새벽 4시 전 = 아직 전날 하루의 끝 */
+  const hr = at.getHours() + at.getMinutes() / 60 + (late ? 24 : 0);
+  let k = 0; data.foods.forEach((f) => { if (f.date === d && f.ts < t && !MARK[f.src] && f.src !== 'plan') k += f.kcal; });
+  return [k / 1000, Math.max(0, Math.min(14, hr - 9))];
+}
+let wAMc = null, wAMk = '';
+function wAM() {
+  const key = dataVer + '|' + today() + '|' + data.foods.length + '|' + data.weights.length;
+  if (wAMc && key === wAMk) return wAMc;
+  const ws = data.weights.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (b.sample ? 1 : 0) - (a.sample ? 1 : 0))), X = ws.map(wFeat);   /* 같은 날은 진짜 기록이 뒤 = 이김 */
+  const conv = (a, b) => new Map(ws.map((w, i) => { const off = Math.max(0, a * X[i][0] + b * X[i][1]); return [w.date, { kg: w.kg - off, raw: w.kg, off, t: wTime(w) }]; }));
+  let A = WA0, B = WB0, m = conv(A, B);
+  const L = ws.map((w, i) => [w, X[i]]).filter(([w]) => !w.sample);
+  if (L.length >= 8) {
+    const tr = trendSeries(m), e = [], x = [];
+    L.forEach(([w, f]) => { if (tr.has(w.date)) { e.push(m.get(w.date).kg - tr.get(w.date)); x.push(f); } });
+    const n = e.length, mx = [0, 1].map((j) => x.reduce((s, f) => s + f[j], 0) / n), me = e.reduce((s, v) => s + v, 0) / n;
+    /* 사전 확신: a ±0.25, b ±0.02, 측정 흔들림 0.4kg → 능선 세기 = 0.4² / 사전폭² */
+    let s11 = 0.16 / 0.0625, s22 = 0.16 / 0.0004, s12 = 0, g1 = 0, g2 = 0;
+    x.forEach((f, i) => { const u = f[0] - mx[0], v = f[1] - mx[1], r = Math.max(-1, Math.min(1, e[i] - me));   /* 튀는 값(오타·재는 실수) 하나에 휘둘리지 않게 ±1kg로 자름 */ s11 += u * u; s22 += v * v; s12 += u * v; g1 += u * r; g2 += v * r; });
+    const det = s11 * s22 - s12 * s12;
+    /* 환산값이 먹은 양과 같이 오르면 덜 뺀 것 → a를 올림 (잔차 = 실제 a − 기본 a 만큼 남음) */
+    A = Math.max(0.1, Math.min(0.8, WA0 + (s22 * g1 - s12 * g2) / det));
+    B = Math.max(0, Math.min(0.07, WB0 + (s11 * g2 - s12 * g1) / det));
+    m = conv(A, B);
+  }
+  m.a = A; m.b = B; wAMk = key; return (wAMc = m);
+}
+const wKg = () => { const m = new Map(); wAM().forEach((v, d) => m.set(d, v.kg)); return m; };
+
 /* ---------- 몸무게 추세 (지수이동평균 10%) · 적응형 소모량 ---------- */
-function trendSeries() {
-  const ws = data.weights.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+function trendSeries(am) {
+  am = am || wAM();
+  const ws = [...am.entries()].map(([date, v]) => ({ date, kg: v.kg, off: v.off })).sort((a, b) => (a.date < b.date ? -1 : 1));
   const out = new Map(); if (!ws.length) return out;
-  const m = new Map(ws.map((w) => [w.date, w.kg]));
   const end = ws[ws.length - 1].date > today() ? ws[ws.length - 1].date : today();
-  /* 안 잰 날은 앞뒤 측정값을 직선으로 이어 채운 뒤 EMA (며칠 쉬어도 추세가 굳지 않음). 마지막 측정 이후는 그대로 */
+  /* 안 잰 날은 앞뒤 측정값을 직선으로 이어 채운 뒤 EMA (며칠 쉬어도 추세가 굳지 않음). 마지막 측정 이후는 그대로.
+     많이 환산한 값(늦게 잰 날)은 덜 믿음: 반영 비율 10% × (1 − 0.4×환산kg, 최소 절반) */
   let t = ws[0].kg, i = 0;
   for (let d = ws[0].date; d <= end; d = addDays(d, 1)) {
     while (i + 1 < ws.length && ws[i + 1].date <= d) i++;
     const a = ws[i], b = ws[i + 1];
-    if (a.date === d) t += 0.1 * (m.get(d) - t);
+    if (a.date === d) t += 0.1 * Math.max(0.5, 1 - 0.4 * a.off) * (a.kg - t);
     else if (b) t += 0.1 * (a.kg + (b.kg - a.kg) * dayDiff(a.date, d) / dayDiff(a.date, b.date) - t);
     out.set(d, t);
   }
@@ -433,7 +472,7 @@ function model0() {
   /* 7일 넘게 기록을 쉰 공백: 창은 공백 뒤 날만 씀(공백 앞뒤를 한 창에 섞으면 쉬는 동안 몸무게 변화가 섭취와 안 맞음) */
   const recD = [...byReal.keys()].sort();
   const gapStart = (e) => { let g = null; for (let i = 1; i < recD.length && recD[i] <= e; i++) if (dayDiff(recD[i - 1], recD[i]) > 8) g = recD[i]; return g; };
-  const wByD = new Map(data.weights.map((w) => [w.date, w.kg]));
+  const wByD = wKg();
   /* 창 끝 e 이하에서 가장 최근의 쓸 만한 창을 찾아 실측 소모량 계산 */
   const est = (maxE) => {
     for (let i = 1; recD.length && addDays(T, -i) >= recD[0]; i++) {
@@ -714,7 +753,7 @@ function coach(M) {
   if (dK == null) return { cls: '', word: '남은 만큼 드세요', why: '최근 기록이 적어서 목표 kcal 기준이에요' };
   return say(dK, 100, '최근 7일 평균 ' + fmt(M.avgK) + ' kcal 기준');
 }
-let kDet = false, macDet = false;   /* 탭하면 숨긴 숫자 보기 */
+let kDet = false, macDet = false, wDet = false;   /* 탭하면 숨긴 숫자 보기 */
 function render() {
   /* 앞날도 기록 가능 — 그날 진짜 기록이 있으면 예상 대신 그걸 보여줌 */
   const M = model(), isToday = sel === today(), fut = sel > today() && !dayFoods(sel).length, sm = fut ? M.sim.get(sel) : null, fs = dayFoods(sm ? sm.src : sel), hero = $('hero');
@@ -729,10 +768,12 @@ function render() {
     const l = lastWeight(addDays(sel, -1)), pv = M.tr.get(addDays(sel, -1));
     $('lbl').textContent = (l ? '지난번 ' + l.kg.toFixed(1) : '첫 기록') + (pv ? ' · 추세 ' + pv.toFixed(1) : '') + ' · 패드를 위아래로 밀어 조절';
   } else {
-    const val = w ? w.kg : (tv != null ? r1(tv) : null);
+    /* 잰 날도 아침 기준 환산값을 크게 (늦게 잰 값이면 '아침 기준 추정', 탭하면 실제 잰 값·시각) */
+    const am = w ? wAM().get(sel) : null, adj = am && am.off >= 0.05;
+    const val = w ? r1(am ? am.kg : w.kg) : (tv != null ? r1(tv) : null);
     wRoll.to(val); hero.classList.toggle('est', !w && val != null);
     $('lbl').textContent = val == null ? (fut ? '⚖ 몸무게를 재야 앞날을 예상해요' : '⚖ 몸무게를 재면 여기에 크게 보여요') :
-      w ? '' : fut || sel > today() ? '예상' : (isToday ? '아직 안 잼 · 추정' : '안 잰 날 · 추정');
+      w ? (!adj ? '' : wDet ? '잰 값 ' + w.kg.toFixed(1) + ' · ' + pad2(new Date(am.t).getHours()) + ':' + pad2(new Date(am.t).getMinutes()) + ' · −' + am.off.toFixed(1) : '아침 기준 추정') : fut || sel > today() ? '예상' : (isToday ? '아직 안 잼 · 추정' : '안 잰 날 · 추정');
   }
   /* 큰 숫자 하나: 오늘 = 남은 kcal(넘으면 초과, 빨강), 다른 날 = 먹은 kcal. 탭하면 먹음 / 목표 */
   const det = '먹음 ' + fmt(t.k) + ' / 목표 ' + fmt(M.target);
@@ -833,7 +874,7 @@ function drawChart(M) {
   const T = today(), start = addDays(T, -RPAST), key = T + '|' + dataVer + '|' + M.target;
   if (ch && ch.key === key) return;
   if (ch && ch.raf) cancelAnimationFrame(ch.raf);
-  const by = kcalByDay(), ws = new Map(data.weights.map((w) => [w.date, w.kg]));
+  const by = kcalByDay(), ws = wKg();
   const days = []; for (let i = 0; i < CN; i++) days.push(addDays(start, i));
   let mk = M.target * 1.3; days.forEach((d) => { mk = Math.max(mk, by.get(d) || 0); });
   const kB = CH - 16, kT = 40, kY = (v) => kB - v / mk * (kB - kT);
@@ -1111,8 +1152,9 @@ function act(k) {
   else if (k === 'wx') { mode = 'main'; render(); }
   else if (k === 'wok') {
     const kg = r1(wVal), w = weightOn(sel);
-    if (w && !w.sample) { w.kg = kg; w.u = Date.now(); }
-    else { if (w) data.weights = data.weights.filter((x) => x !== w); data.weights.push({ id: uid(), date: sel, kg, u: Date.now() }); }   /* 샘플 날에 재면 진짜 기록으로 바꿈 */
+    const now = Date.now(), tm = sel === today() ? { t: now } : {};   /* 오늘 잰 값은 잰 시각을 같이 저장 → 아침 기준으로 환산 */
+    if (w && !w.sample) { w.kg = kg; w.u = now; Object.assign(w, tm); }
+    else { if (w) data.weights = data.weights.filter((x) => x !== w); data.weights.push({ id: uid(), date: sel, kg, u: now, ...tm }); }   /* 샘플 날에 재면 진짜 기록으로 바꿈 */
     mode = 'main'; persist(); render(); sfx('set1'); toast('몸무게 ' + kg.toFixed(1) + ' kg');
   } else if (k === 'wdel') {
     const w = weightOn(sel); if (!w) return;
@@ -1192,6 +1234,7 @@ $('hero').addEventListener('click', (e) => {
   if (mode !== 'main') return;
   if (e.target.closest('#coach')) openHist();               /* 코칭 탭 = 근거 숫자(추세 시트) */
   else if (e.target.closest('.k2,.kbar')) { kDet = !kDet; render(); }   /* kcal 탭 = 먹음 / 목표 */
+  else if (e.target.closest('.big,#lbl')) { wDet = !wDet; render(); }   /* 몸무게 탭 = 실제 잰 값·시각 (아침 기준으로 바꾼 날만 글자가 바뀜) */
 });
 document.querySelector('.side').addEventListener('click', () => { macDet = !macDet; render(); });   /* 영양소 탭 = 탄수·지방 숫자 */
 $('dayLbl').addEventListener('click', () => { if (sel !== today()) { sel = today(); navAt = Date.now(); render(); } });
@@ -1626,7 +1669,7 @@ $('edit').addEventListener('close', () => { editing = null; });
 /* ---------- 추세 화면 ---------- */
 function chartW(M) {
   const end = today(), start = addDays(end, -89), pts = [], dots = [];
-  const ws = new Map(data.weights.map((w) => [w.date, w.kg]));
+  const ws = wKg();
   for (let i = 0; i < 90; i++) { const d = addDays(start, i); if (M.tr.has(d)) pts.push([i, M.tr.get(d)]); if (ws.has(d)) dots.push([i, ws.get(d)]); }
   if (!pts.length) return '<p class="st">몸무게를 기록하면 추세선이 그려져요.</p>';
   const vs = pts.map((p) => p[1]).concat(dots.map((p) => p[1]));
@@ -1660,7 +1703,8 @@ function openHist() {
     '<div>오늘 목표<b class="num">' + fmt(M.target) + ' kcal</b></div></div>' + chartK(M) +
     '<p class="st">' + (M.obs == null ? '7일 이상 먹은 것과 몸무게를 함께 기록하면 실제 소모량을 계산해 목표를 자동으로 맞춰요.' : '실측 소모량 ' + fmt(M.obs) + ' kcal를 ' + Math.round(M.conf * 100) + '% 반영 (누적 21일 기록이면 100%).' +
       (M.stale > 7 ? ' 최근 기록이 뜸해서 ' + M.stale + '일 전 값을 유지 중 — 14일 중 6일 이상 적으면 다시 갱신돼요.' : '')) +
-    (M.partial ? ' 지난 60일 중 끼니를 빠뜨린 것 같은 ' + M.partial + '일(앞뒤 1주 평소의 60% 미만)은 계산에서 뺐어요.' : '') + '</p>';
+    (M.partial ? ' 지난 60일 중 끼니를 빠뜨린 것 같은 ' + M.partial + '일(앞뒤 1주 평소의 60% 미만)은 계산에서 뺐어요.' : '') +
+    ' 몸무게는 모두 기상 직후 기준 — 늦게 잰 값은 그 전에 먹은 1000kcal당 ' + wAM().a.toFixed(2) + 'kg, 9시 이후 시간당 ' + wAM().b.toFixed(3) + 'kg을 빼서 환산해요(기록이 쌓이면 내 몸에 맞게 바뀜).</p>';
   $('hist').showModal();
 }
 $('hClose').addEventListener('click', () => $('hist').close());
@@ -1724,9 +1768,9 @@ async function ghPull() {
 const ID_RE = /^[\w.-]{1,64}$/, D_RE = /^\d{4}-\d\d-\d\d$/, SRC = ['ai', 'photo', 'manual', 'chip', 'plan', 'fast', 'under'];
 const okF = (x) => !!x && ID_RE.test(String(x.id)) && typeof x.date === 'string' && D_RE.test(x.date) && num(x.ts) && typeof x.name === 'string' && x.name.length <= 60 &&
   (x.amt === undefined || (typeof x.amt === 'string' && x.amt.length <= 40)) && ['kcal', 'p', 'c', 'f'].every((k) => num(x[k]) && x[k] >= 0) && (x.u === undefined || num(x.u)) && (x.src === undefined || SRC.includes(x.src));
-const okW = (x) => !!x && ID_RE.test(String(x.id)) && typeof x.date === 'string' && D_RE.test(x.date) && num(x.kg) && x.kg >= 20 && x.kg <= 300 && (x.u === undefined || num(x.u));
+const okW = (x) => !!x && ID_RE.test(String(x.id)) && typeof x.date === 'string' && D_RE.test(x.date) && num(x.kg) && x.kg >= 20 && x.kg <= 300 && (x.u === undefined || num(x.u)) && (x.t === undefined || num(x.t));
 const pickF = (x) => { const o = {}; ['id', 'date', 'ts', 'name', 'amt', 'kcal', 'p', 'c', 'f', 'src', 'u'].forEach((k) => { if (x[k] !== undefined) o[k] = x[k]; }); return o; };
-const pickW = (x) => ({ id: x.id, date: x.date, kg: x.kg, ...(x.u !== undefined ? { u: x.u } : {}) });
+const pickW = (x) => ({ id: x.id, date: x.date, kg: x.kg, ...(x.u !== undefined ? { u: x.u } : {}), ...(x.t !== undefined ? { t: x.t } : {}) });
 const sortF = (a) => a.slice().sort((p, q) => p.ts - q.ts || (p.id < q.id ? -1 : 1));
 const sortW = (a) => a.slice().sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0));
 const stateKey = (foods, weights, del) => JSON.stringify([sortF(foods), sortW(weights), del.slice().sort()]);
