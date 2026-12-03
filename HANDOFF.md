@@ -1,18 +1,20 @@
-# HANDOFF — Fool 식단 앱: 키보드가 입력 시트 가리는 문제 (2026-12-02)
+# HANDOFF — Fool: UX 점검 '높음' 4개 고치기 (2026-12-03)
+목표 / 상태: review/ux/ux-final.md의 높음 4개 수정 — 남은 필수 4개 (사용자 승인 "ㄱㄱ" 받음)
 
 ## 지금 하던 일
-'＋직접' 시트가 처음 열 때 아이폰 키보드에 가려지던 문제 수정·main 배포(커밋 61472cc).
-- `fitSheets()` (food/index.html, `fitBar` 아래): 키보드 높이만큼 열린 `dialog.sheet`에 marginBottom, maxHeight = 보이는 높이−8.
-- visualViewport resize/scroll + 시트 focusin(즉시·0.3초 뒤)에서 실행, close 때 원래대로.
-- 카드·고치기 시트에도 같이 적용됨.
+- UX 전체 점검 끝(팀 검수 9점, 커밋 3d41370). 결과 `review/ux/ux-final.md` 25개(높음 4·중간 7·낮음 14).
+- 그 전에: 몸무게 '기상 직후' 환산 배포(937e6c9, `wAM()`), 요약 줄 메인 음식 맨 앞(05cb79c).
 
-## 다음 할 일
-1. 사용자가 아이폰에서 '＋직접' 처음 열 때 kcal 칸이 보이는지 확인 → 아직 가려지면 어느 버튼인지(＋직접/✎) 물어보기.
-2. (이전부터) 날 표시 버튼(단식했어요/덜 적었어요) 위치·느낌 피드백 기다리는 중.
-3. (선택) 공백 28일 뒤 EMA 복귀 시 −40 늦음, 한 주 4일 누락 일부 통과 — 그대로.
+## 남은 필수 (food/index.html, ux-final.md 1~4번에 위치·고칠 방법 있음)
+1. 몸무게 지우기 → 알림에 되돌리기(지운 값·t 보관) (쉬움)
+2. 패드 되돌리기 → 보고 있는 날(sel)에 추가한 것만 (쉬움)
+3. AI·사진 카드에서 칸 덜 채운 음식이 말없이 빠짐 → 표시·그 칸으로 이동, 빼려면 × (보통)
+4. 입력 도중 날짜 바뀌면 다른 날 저장 → 입력 열 때 날짜 기억해 그날에 저장 (보통)
+- 4개가 관련된 수정(기록 안전)이라 묶어서 하되, 하나씩 확인. 끝나면 CLAUDE.md Fool 설명 갱신·커밋·`git push dumbell master:main`.
+
+## 보류함
+- 중간 7·낮음 14(ux-final.md 5~25번), AI 나트륨으로 다음날 물 보정, Edge 시험 스크립트를 scripts/로 저장.
 
 ## 주의할 점
-- 진짜 아이폰 키보드로는 시험 못 함. Edge 헤드리스에서 innerHeight를 +300으로 속여 시트가 300px 올라가고 닫으면 풀리는 것만 확인.
-- 앱 스크립트는 IIFE → 시험은 마지막 `})();` 앞에 코드 끼운 사본으로.
-- 브라우저 확인: `msedge.exe --headless=new --dump-dom/--screenshot`.
-- 배포 = `git push dumbell master:main`.
+- 시험: 앱 사본 마지막 `})();` 앞에 시험 코드 → Edge 헤드리스는 **PowerShell 경유**(.ps1 + `-ExecutionPolicy Bypass`, Git Bash 직접 실행은 출력 빈칸), `--dump-dom | Out-File -Encoding utf8`.
+- 예: `%TEMP%\..\wtest\run.ps1` 형식 참고(C:\Users\Administrator\AppData\Local\Temp\wtest).
