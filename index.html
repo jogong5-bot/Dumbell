@@ -317,6 +317,13 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 @keyframes moodin{0%{transform:translateY(10px);opacity:0}60%{transform:translateY(-2px);opacity:1}100%{transform:none}}
 @media (max-height:620px){.today{padding:7px 12px;margin-bottom:4px}.today span{display:none}.fb{margin-top:6px}.fb button{height:32px}}
 .hero>*{flex:none}
+/* 가운데 영역이 좁을 때(아이패드 세로 + 큰 추세 카드) 위아래가 잘려 겹쳐 보이지 않게:
+   남으면 가운데, 넘치면 위부터 채움(자동 여백 = 안전한 가운데). 크기 맞추기는 fitNums() */
+.hero{justify-content:flex-start}
+.hero>.mood,body.rest-on .hero::before{margin-top:auto}
+body.rest-on .hero>.mood{margin-top:0}
+body.rest-on .hero.t3::before{display:none}body.rest-on .hero.t3>.mood{margin-top:auto}
+.hero::after{content:'';margin-bottom:auto}
 .hero.t1 .rule,.hero.t1 .mood span{display:none}
 .hero.t2 .why{display:none}
 .why[role=button]{cursor:pointer}.why .more{color:var(--blue);white-space:nowrap}
@@ -1944,12 +1951,16 @@ body.rest-alarm .rflash{animation:rblink .8s ease-in-out infinite}
     while (el.scrollWidth > el.clientWidth + 1 && fs > 40) { fs -= 4; el.style.fontSize = fs + 'px'; }
     /* 세로 공간이 모자라면: 숫자 크기 먼저 줄이고(최소 60), 그래도 넘치면 덜 중요한 줄부터 숨김 */
     const hero = $('hero'), over = () => hero.scrollHeight > hero.clientHeight + 1;
-    hero.classList.remove('t1', 't2');
+    hero.classList.remove('t1', 't2', 't3');
     while (over() && fs > 76) { fs -= 4; el.style.fontSize = fs + 'px'; }
     if (over()) hero.classList.add('t1');
     while (over() && fs > 60) { fs -= 4; el.style.fontSize = fs + 'px'; }
     if (over()) hero.classList.add('t2');
+    if (over()) hero.classList.add('t3');   /* '쉬는 중' 제목 숨김 — 패드 가운데 '휴식 중'이 같은 뜻 */
+    while (over() && fs > 44) { fs -= 4; el.style.fontSize = fs + 'px'; }   /* 그래도 넘치면 숫자를 더 줄여 글자가 잘리지 않게 */
   }
+  /* 가운데 영역 크기가 바뀌면(추세 카드·여유 버튼 줄이 생기거나 커짐, 화면 회전) 다시 맞춤 */
+  if (window.ResizeObserver) { let fr = 0; new ResizeObserver(() => { if (!fr) fr = requestAnimationFrame(() => { fr = 0; fitNums(); }); }).observe($('hero')); }
   function commitInputs() {
     if (!wIn) return;
     if (wIn.value !== '') cur.w = clampW(wIn.value);
@@ -2918,11 +2929,12 @@ body.rest-alarm .rflash{animation:rblink .8s ease-in-out infinite}
   function drawRest() {
     const w = $('water'), B = document.body;
     clearTimeout(restTick); restTick = null;
-    if (!rest) { w.hidden = true; B.classList.remove('rest-on', 'rest-end', 'rest-warn', 'rest-alarm'); setThemeColor(); return; }
+    if (!rest) { if (B.classList.contains('rest-on')) requestAnimationFrame(fitNums); w.hidden = true; B.classList.remove('rest-on', 'rest-end', 'rest-warn', 'rest-alarm'); setThemeColor(); return; }
     const left = rest.end - Date.now();
     if (left <= -OVER_MAX) { stopRest(); return; }
     const ended = left <= 0;
     if (ended && !restRang) { restRang = true; closeRMenu(); if (!document.hidden) { buzz([200, 100, 200]); restart($('kGo'), 'pop'); } }
+    if (B.classList.contains('rest-on') !== !ended) requestAnimationFrame(fitNums);   /* '쉬는 중' 줄이 생기거나 사라짐 */
     B.classList.toggle('rest-on', !ended); B.classList.toggle('rest-end', ended); B.classList.toggle('rest-alarm', ended); B.classList.toggle('rest-warn', !ended && left <= 10000); if (!ended) setRestBg(1 - left / rest.total); setThemeColor();
     const h = ended ? 100 : Math.min(100, Math.max(0, (1 - left / rest.total) * 100));
     w.hidden = false; w.classList.toggle('end', ended); w.classList.toggle('hi', h > 85);
