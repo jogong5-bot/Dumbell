@@ -121,6 +121,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .k.arm{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .k.arm:active,.k.arm.pressed{background:#FDF0E8;color:var(--accTxt);transform:scale(.96)}
 .k.cor{color:var(--mute)}
+.k.nav{color:var(--accTxt)}
 .k.cor:active{background:rgba(0,0,0,.05);color:var(--ink)}
 .k:disabled{opacity:.3}
 .k.go{border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 6px 14px rgba(20,20,24,.12)}
@@ -1111,7 +1112,7 @@ function stepDay(d) {
 /* ---------- 엄지 패드 (운동 앱과 같은 3×3) ---------- */
 const ic = (d, s) => '<svg width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const I = {
-  left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', dleft: '<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>', dright: '<path d="M13 17l5-5-5-5M6 17l5-5-5-5"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
   today: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   scale: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10.5a3 3 0 0 1 6 0"/><path d="M12 10.5l1.4-1.8"/>',
@@ -1140,8 +1141,9 @@ function renderPad() {
     ['w-1', 'arm', big('−1'), 'kg'], ['wok', 'go', ic(I.check, 30), ''], ['w+1', 'arm', big('+1'), 'kg'],
     ['', 'blank'], ['w-.1', 'arm', ic(I.down), '0.1'], ['', 'blank']
   ] : [
-    ['prev', 'cor', ic(I.left), '전날'], ['photo', 'arm', ic(I.cam), '사진'], ['next', 'cor', ic(I.right), '다음날'],
-    ['weight', 'arm', ic(I.scale), '몸무게', false, isToday && !weightOn(sel)], ['write', 'go', ic(I.pen, 28), ''], ['fav', 'arm', ic(I.star), '자주', !data.foods.length],
+    /* 전날·다음날 = 가운데 ✎ 양옆 — 덤벨 앱의 이전·다음 운동(✓ 양옆)과 같은 자리·같은 모양 */
+    ['weight', 'arm', ic(I.scale), '몸무게', false, isToday && !weightOn(sel)], ['photo', 'arm', ic(I.cam), '사진'], ['fav', 'arm', ic(I.star), '자주', !data.foods.length],
+    ['prev', 'arm nav', ic(I.dleft), ''], ['write', 'go', ic(I.pen, 28), ''], ['next', 'arm nav', ic(I.dright), ''],
     /* 오늘(기록 없으면) = 예상대로 · 오늘이 아닌 날: 오른쪽 아래 = 오늘 (추세는 코칭 글자를 탭해도 열림). 예상대로가 그 자리를 쓰면 오늘은 왼쪽 아래 */
     planOK && !isToday ? ['today', 'arm tdk', ic(I.today), '오늘'] : ['undo', 'cor', ic(I.undo, 20), '되돌리기', !lastFor(sel)], ['manual', 'arm', ic(I.plus), '직접'],
     planOK ? ['plan', 'go', ic(I.check, 26), '예상대로'] : isToday ? ['trend', 'cor', ic(I.trend, 20), '추세'] : ['today', 'arm tdk', ic(I.today), '오늘']
