@@ -1,6 +1,6 @@
 {
   "app": "food-log",
-  "updated": "2026-12-04T02:40:38.727Z",
+  "updated": "2026-12-04T03:32:25.242Z",
   "timeZone": "Asia/Seoul",
   "note": "음식 1개 = 1줄. date=먹은 날, ts=기록 시각(epoch ms), name=음식, amt=양, kcal, p=단백질 g, c=탄수화물 g, f=지방 g, src=ai|photo|manual|chip|plan|fast|under(어떻게 기록했는지, plan=예상대로 1탭, fast=단식한 날 표시·under=덜 적은 날 표시 — 둘 다 kcal 0인 표시 줄), u=수정 시각. weights: 날짜별 몸무게 kg(하루 1개). deleted=삭제된 id.",
   "settings": {"goal":"cut","gpk":1.8,"tdee0":0},
@@ -21,7 +21,8 @@
     {"id":"mx8dmecaslzu2","date":"2026-12-04","ts":1796352036635,"name":"코카콜라 (세트)","amt":"1컵(미디엄, 400ml) ×¼","kcal":35,"p":0,"c":9.5,"f":0,"src":"ai","u":1796352036633}
   ],
   "weights": [
-    {"id":"mx7mt7s5gyr85","date":"2026-12-03","kg":66.9,"u":1796307005093}
+    {"id":"mx7mt7s5gyr85","date":"2026-12-03","kg":66.9,"u":1796307005093},
+    {"id":"mx8fgzetrb0qb","date":"2026-12-04","kg":66.9,"u":1796355143237,"t":1796355143237}
   ],
   "deleted": ["mwz52jeoyyjkz","mwz53fzx71sss","mwz56n9oad0ha","mwz56n9oe7kt8","mwz56n9oja8b3","mwz56n9ov4ae3","mwz5n5uqciatm","mwz5ndywykxej","mwz5oixplx1xx","mwz5ovs71auf7","mwz60ylf64jvt","mwz6mpo1mg97g","mwz6n2soublu4","mwz6nf4qm0tic","mwz7d3sc75i23","mwz7d3sc77hoz","mwz7d3scpiaad","mwz7d3scykib6","mwz7yb5tc1oyi","mx0crkk0zhyrs","mx1bopa6adtj2"]
 }
