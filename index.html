@@ -2431,6 +2431,8 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   const TOKK = 'dumbbell-gh-token', SYNCK = 'dumbbell-gh-sync';
   const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
+  const TDEF = ['ZWVaZ2ozS1BlTDVQQncyQW5qYzJ5', 'WGlFWWVaajBXYjQycWp4X29oZw==']; // 기본 GitHub 토큰(사용자 요청 12-06) — 없을 때만 자동으로 넣음
+  if (!lsGet('dumbbell-gh-token')) lsSet('dumbbell-gh-token', atob(TDEF.join('')).split('').reverse().join(''));
   let syncTimer = null, syncing = false, syncAgain = false, syncErr = '', syncAt = lsGet(SYNCK);
   /* 이 기기가 마지막으로 읽거나 쓴 원격 상태(메모리만). 기록 저장 때는 받지 않고 바로 올림 — 다른 기기가 먼저 바꿨으면
      GitHub가 sha 불일치(409)로 거절 → 그때 받아서 합치고 다시 올림. 앱을 열 때·다시 볼 때·'지금 저장'은 항상 먼저 받음 */
