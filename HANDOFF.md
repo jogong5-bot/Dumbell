@@ -19,5 +19,6 @@
 - 음식 기록 없는 날 늦게 잰 몸무게의 음식분 추정(아이디어), 덤벨 알람 실기기 확인
 
 ## 주의할 점
+- 12-06: 두 앱에 기본 키 넣음(`GDEF` Gemini·`TDEF` GitHub, 없을 때만 자동). TDEF = 이 PC gh 로그인 토큰(모든 저장소 권한) — 사용자가 위험 알고 선택. gh 로그아웃·재로그인하면 이 토큰이 죽어 두 앱 백업이 멈춤 → 새 토큰으로 TDEF 교체.
 - 화면 시험: python -m http.server 8765 + headless Edge(최소 폭 500 → 390 iframe). 배포 확인: gh api repos/jogong5-bot/Dumbell/pages/builds/latest
 - Dumbell 저장소 공개 → backup/*/ 올리지 말 것. review/ux2/shots·tmp는 .gitignore
