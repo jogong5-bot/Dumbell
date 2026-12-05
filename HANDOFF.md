@@ -1,6 +1,10 @@
 # HANDOFF — 두 앱 UX 개선 2차 (2026-12-04)
 목표 / 상태: 덤벨·Fool 쓰기 편하게 개선 후 배포 — ✅ 완료 (63ddf8e 배포, GPT 검수 10점, 재작업 2회)
 
+## 12-05 추가: 디스코드로 식단·몸무게 기록 ✅
+- `scripts/food_log.py`(add·weight·today·find·undo) — 사용법은 CLAUDE.md Fool '채팅(디스코드)으로 기록'. 12-04 왕만두, 12-05 몸무게 66.8·간식 4개(800kcal) 넣음.
+- 사용자가 아이폰 홈 화면에서 Fool 지움 → 다시 추가 안내함. 기록은 GitHub에 있어 안전, 새로 추가하면 토큰 다시 넣어야 할 수 있음.
+
 ## 한 일
 - 덤벨 5개: 세트 삭제·연결 해제 두 번 탭, ✓ 연타 방지 0.9초, 저장 실패 빨간 점, 경고 4.2초 (review/ux2/report-dumbbell.md)
 - Fool 17개: ux-final 5~22번 (review/ux2/report-food.md). 23~25번은 안 함.
