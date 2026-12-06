@@ -1,5 +1,6 @@
 # HANDOFF — 두 앱 UX 개선 2차 (2026-12-04)
 목표 / 상태: 덤벨·Fool 쓰기 편하게 개선 후 배포 — ✅ 완료 (63ddf8e 배포, GPT 검수 10점, 재작업 2회)
+- 결과물(웹앱): 덤벨 https://jogong5-bot.github.io/Dumbell/ · Fool https://jogong5-bot.github.io/Dumbell/food/ (어디서나 열림)
 
 ## 12-05 추가: 디스코드로 식단·몸무게 기록 ✅
 - `scripts/food_log.py`(add·weight·today·find·undo) — 사용법은 CLAUDE.md Fool '채팅(디스코드)으로 기록'. 12-04 왕만두, 12-05 몸무게 66.8·간식 4개(800kcal) 넣음.
