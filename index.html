@@ -349,6 +349,12 @@ body.rest-on .hero.t3::before{display:none}body.rest-on .hero.t3>.mood{margin-to
 
 /* history (read-only) */
 .pill{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border:0;border-radius:17px;background:#EAF2FD;color:var(--blue);font-size:13px;font-weight:600;white-space:nowrap}
+.pill[hidden]{display:none}.pill.endp{background:var(--ink);color:#fff}.pill.endp.armed{background:#D93025}
+dialog.share{width:min(440px,calc(100% - 20px))}
+.share .shot{display:flex;justify-content:center;min-height:200px}
+.share .shot img{display:block;max-width:100%;max-height:calc(100vh - 300px);max-height:calc(100dvh - 300px);width:auto;height:auto;border-radius:12px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(10,40,90,.18);-webkit-touch-callout:default;user-select:auto}
+.share a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.done .btn{flex:none}
 .lh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #hist{width:100%;max-width:640px;height:100%;max-height:none;margin:0 auto;border-radius:0;box-shadow:none;background:var(--bg);overflow:hidden}
 #hist[open]{display:flex;flex-direction:column}
@@ -550,7 +556,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     <header class="ctx" id="ctx">
       <div class="ctx-top">
         <button type="button" class="daypos" id="dayPos" aria-label="오늘 운동 목록 열기"></button>
-        <span style="display:flex;gap:8px"><button type="button" class="pill" id="evalBtn">지난 운동 평가</button><a class="pill" href="food/" style="text-decoration:none">식단</a></span>
+        <span style="display:flex;gap:8px"><button type="button" class="pill" id="evalBtn">지난 운동 평가</button><button type="button" class="pill endp" id="endBtn" hidden>운동 종료</button><a class="pill" href="food/" style="text-decoration:none">식단</a></span>
       </div>
       <div class="exhead"><div class="extile" id="exTile"></div><h1 id="exName"></h1><svg class="grip" width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l4-4 4 4M4 15l4 4 4-4"/></svg></div>
       <div class="setrow"><div class="bars setbars" id="setBars" aria-hidden="true"></div><span class="eta" id="eta"></span></div>
@@ -663,6 +669,17 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   </div>
 </dialog>
 
+<dialog id="shareDlg" class="share" aria-labelledby="shareT">
+  <div class="dlg">
+    <h2 id="shareT">운동 결과 카드</h2>
+    <div class="sub" id="shareSub"></div>
+    <div class="shot" id="shareShot"></div>
+    <div class="btns">
+      <button type="button" class="btn pri wide" id="shareGo">공유</button>
+      <a class="btn wide" id="shareSave" download="dumbell.png">이미지 저장</a>
+    </div>
+  </div>
+</dialog>
 <dialog id="hist" aria-labelledby="histT">
   <div class="hh">
     <div class="hh-top"><h2 id="histT">지난 기록</h2><button type="button" class="hx" id="histClose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1321,6 +1338,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     const doneEx = ORDER.filter((e) => doneCount(e) >= nSets(e)).length, N = nSets(ex);
     $('dayPos').innerHTML = '완료 ' + doneEx + ' / ' + total + ' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     $('lpCount').textContent = doneEx + ' / ' + total + ' 완료';
+    renderEnd();
     $('exName').textContent = EX[ex].name;
     $('exTile').innerHTML = icon(ex, 40, '');
     let sb = ''; for (let k = 0; k < N; k++) sb += '<i class="' + (k < n ? 'd' : k === n ? 'c' : '') + '"></i>';
@@ -1584,6 +1602,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       '<p class="trend-more">앱이 예상한 것과 실제로 한 결과를 비교해요. 훨씬 높으면 반동이나 기록 실수, 낮으면 피로나 휴식 부족일 수 있어요.</p>' +
       (t.rows.length ? numBox('<p class="trend-more">' + t.rows.map((r) => esc(EX[r.e].short) + ' ' + (r.dev === null ? '—' : sgn(r.dev) + '%') + (r.rest !== null ? ' · 휴식 ' + secTxt(r.rest) : '')).join('<br>') + '</p>' +
       '<p class="trend-more">% = 그 세트를 시작할 때 앱이 예상한 추정 10RM 대비 실제 결과의 평균 · ±4% 안은 컨디션 차이 · +5% 넘게 오르면 무리 주의, 세트 하나라도 +10%를 넘으면 기록 확인 · 휴식이 설정(' + secTxt(t.plan) + ')의 80%보다 짧으면 휴식 부족</p>') : '') +
+      (todaySets().length ? '<button type="button" class="btn pri wide" data-blk="end">' + (endedNow() ? '결과 카드 보기' : '운동 종료 · 결과 카드') + '</button>' : '') +
       '<button type="button" class="btn wide" data-blk="open">지난 운동 블록 평가 보기</button>';
     $('todayT').textContent = '오늘 운동 현황';
     if (!$('todayDlg').open) $('todayDlg').showModal();
@@ -1686,6 +1705,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     else {
       blkI = Math.max(0, Math.min(bs.length - 1, i < 0 ? bs.length - 1 : i));
       $('todayBody').innerHTML = blockEval(bs, blkI) +
+        '<button type="button" class="btn pri wide" data-blk="card">이 운동 카드로 공유</button>' +
         '<div class="btns"><button type="button" class="btn" data-blk="prev"' + (blkI ? '' : ' disabled') + '>‹ 이전</button><button type="button" class="btn" data-blk="next"' + (blkI < bs.length - 1 ? '' : ' disabled') + '>다음 ›</button>' + back + '</div>';
     }
     if (!$('todayDlg').open) $('todayDlg').showModal();
@@ -1694,6 +1714,8 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   $('todayBody').addEventListener('click', (e) => {
     const b = e.target.closest('[data-blk]'); if (!b) return;
     const k = b.dataset.blk;
+    if (k === 'end') { $('todayDlg').close(); if (endedNow()) openCard(lastBlock()); else endWorkout(); return; }
+    if (k === 'card') { const bs = blocks(); $('todayDlg').close(); openCard(bs[blkI]); return; }
     if (k === 'open') openBlock(-1, 'today'); else if (k === 'prev') openBlock(blkI - 1); else if (k === 'next') openBlock(blkI + 1); else if (k === 'close') $('todayDlg').close(); else openToday();
   });
   $('evalBtn').addEventListener('click', () => openBlock(-1, 'main'));
@@ -2133,7 +2155,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       if (!isBw(nx)) { const s2 = tsn.length ? tsn[tsn.length - 1] : suggest(nx); label = s2.w + 'kg × ' + s2.r; up = !tsn.length && s2.kind === 'up'; }
       nextHtml = '<div class="dnext">' + icon(nx, 40, '') + '<div><small>다음</small><b>' + esc(EX[nx].name) + '</b></div><em style="color:' + (up ? 'var(--green)' : 'var(--ink)') + '">' + label + (up ? ' ↑' : '') + '</em></div><div class="dprog"><i></i></div>';
     } else {
-      nextHtml = '<div class="dnext"><div><small>한 바퀴 끝 · ' + ORDER.length + '개 · 오늘 ' + todaySets().length + '세트</small><b>전부 완료했어요</b></div><em>다음엔 1번부터</em></div>';
+      nextHtml = '<div class="dnext"><div><small>한 바퀴 끝 · ' + ORDER.length + '개 · 오늘 ' + todaySets().length + '세트</small><b>전부 완료했어요</b></div><em>다음엔 1번부터</em></div><button type="button" class="btn pri wide" data-end>운동 종료 · 결과 카드</button>';
     }
     $('done').innerHTML = '<div class="chk"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
       '<h2>' + esc(EX[ex].short) + '<br>' + N + '세트 끝</h2>' +
@@ -2904,7 +2926,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   const codeSig = d => [...d.querySelectorAll('script,style')].map(n => n.textContent).join('\u0001');
   let updChecking = false, updLast = 0;
   async function checkUpdate() {
-    if (updChecking || Date.now() - updLast < 15000 || !navigator.onLine) return;
+    if (updChecking || Date.now() - updLast < 15000 || !navigator.onLine || $('shareDlg').open) return;
     updChecking = true; updLast = Date.now();
     try {
       const res = await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' });
@@ -3084,6 +3106,317 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   const showSnd = () => { const b = $('sndTog'); b.textContent = soundOn ? '켜짐' : '꺼짐'; b.setAttribute('aria-pressed', String(soundOn)); };
   $('sndTog').addEventListener('click', () => { soundOn = !soundOn; lsSet(SNDK, soundOn ? '' : 'off'); showSnd(); sfx('set1'); });
   showSnd();
+
+  /* ---------- 운동 종료 · 결과 카드: 오늘 블록을 canvas PNG(1080폭)로 그려 공유 시트로 (기록은 바꾸지 않음) ----------
+     종료 = 기기에 '여기까지 끝' 표시(ENDK, 마지막 세트 ts)만 남김 → 무한 사이클·다음 날 이어하기는 그대로 */
+  const ENDK = 'dumbbell-ended';
+  let endArm = 0, endT = 0, cardFile = null, cardUrl = '', cardB = null;
+  const blkOf = (arr) => { const out = []; let c = null; arr.forEach((s) => { if (!c || s.ts - c[c.length - 1].ts > BLK_GAP) out.push(c = []); c.push(s); }); return out; };
+  /* 오늘 카드에 쓸 블록: 진짜 기록의 마지막 블록(없으면 예시 데이터의 마지막 블록) */
+  function lastBlock() {
+    let bs = blocks();
+    if (!bs.length) bs = blkOf(data.sets.filter((x) => x.sample).sort((a, b) => a.ts - b.ts));
+    return bs.length ? bs[bs.length - 1] : null;
+  }
+  const endedNow = () => { const t = todaySets(); return !!t.length && lsGet(ENDK) === String(t[t.length - 1].ts); };
+  function renderEnd() {
+    const b = $('endBtn'), has = todaySets().length > 0, narrow = window.innerWidth < 430;
+    b.hidden = !has;
+    if (!endArm) { b.textContent = endedNow() ? '결과 카드' : '운동 종료'; b.classList.remove('armed'); }
+    $('evalBtn').hidden = has && !!endArm && narrow;
+    $('evalBtn').textContent = has && narrow ? '평가' : '지난 운동 평가';
+  }
+  const disarmEnd = () => { clearTimeout(endT); endArm = 0; renderEnd(); };
+  $('endBtn').addEventListener('click', () => {
+    if (endedNow()) { openCard(lastBlock()); return; }
+    if (!endArm) { endArm = 1; buzz(8); $('endBtn').textContent = '한 번 더 누르면 종료'; $('endBtn').classList.add('armed'); renderEnd(); clearTimeout(endT); endT = setTimeout(disarmEnd, 3000); return; }
+    disarmEnd(); endWorkout();
+  });
+  function endWorkout() {
+    const t = todaySets(); if (!t.length) return;
+    lsSet(ENDK, String(t[t.length - 1].ts));
+    hideDone(); if (rest) stopRest();
+    buzz([20, 40, 20]); sfx('all'); render();
+    openCard(lastBlock());
+  }
+  $('done').addEventListener('click', (e) => { if (e.target.closest('[data-end]')) endWorkout(); });
+
+  /* 카드에 들어갈 숫자 (블록 평가 blockEval과 같은 기준: 첫 세트 = 그 운동 세션 1세트, 예상 대비는 C·R 제외) */
+  function cardData(b) {
+    const smp = !!b[0].sample, all = smp ? data.sets.slice().sort((a, c) => a.ts - c.ts) : realSets(), first = {};
+    all.forEach((s) => { const k = s.ex + '|' + skey(s); if (!first[k]) first[k] = s; });
+    const isTop = (s) => first[s.ex + '|' + skey(s)] === s;
+    const exs = []; b.forEach((s) => { if (!exs.includes(s.ex)) exs.push(s.ex); });
+    const rows = exs.map((e) => {
+      const xs = b.filter((s) => s.ex === e);
+      if (isBw(e)) return { e, xs, bw: true };
+      const top = xs.find(isTop) || null, head = top || xs[0];
+      const dvTop = top && top.P > 0 && !top.C && !top.R ? pct(eff(top), top.P) : null;
+      const dvBo = xs.filter((s) => s !== top && !s.C && (s.Pr > 0 || s.P > 0)).map((s) => pct(eff(s), s.Pr > 0 ? s.Pr : s.P));
+      let prev = null, best0 = 0;
+      for (const s of all) { if (s.ts >= xs[0].ts) break; if (s.ex !== e) continue; if (isTop(s)) prev = s; best0 = Math.max(best0, e10(s.w, s.r)); }
+      const rm = e10(head.w, head.r), bestNow = Math.max(...xs.map((s) => e10(s.w, s.r)));
+      const tv = trend(e).ev;
+      return { e, xs, top, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm,
+        chg: top && prev && !top.R ? pct(rm, e10(prev.w, prev.r)) : null,
+        pr: best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
+        tag: top && top.R ? '기준 재설정' : top && !prev ? '첫 기록' : !top ? '이어서' : '',
+        wk: typeof tv.wk === 'number' && tv.kind !== 'fast' && tv.kind !== 'cap' ? tv.wk : null };
+    });
+    const w = rows.filter((r) => !r.bw), tops = w.filter((r) => r.dvTop !== null), dvs = w.filter((r) => r.dv !== null);
+    const sc = tops.length ? avgOf(tops.map((r) => r.dvTop)) : dvs.length ? avgOf(dvs.map((r) => r.dv)) : null;
+    const cond = sc === null ? ['완료', w.length ? '시작 기준을 맞춘 날이에요' : '맨몸 운동을 끝냈어요']
+      : sc >= 3 ? ['최상', '예상보다 잘했어요'] : sc > -2 ? ['좋음', '계획대로 해냈어요'] : sc > -4 ? ['보통', '조금 힘든 날이었어요'] : ['피곤', '힘든 날이었어요'];
+    const wks = w.filter((r) => r.wk !== null);
+    return { b, rows, sc, cond, tops: tops.length, t0: b[0].ts, t1: b[b.length - 1].ts, sets: b.length,
+      vol: b.reduce((a, s) => a + (isBw(s.ex) ? 0 : s.w * s.r), 0),
+      beat: dvs.filter((r) => r.dv >= 0).length, nDv: dvs.length, up: w.filter((r) => r.chg !== null && r.chg > 0.5).length,
+      prs: w.filter((r) => r.pr).length, wk: wks.length ? avgOf(wks.map((r) => r.wk)) : null,
+      qY: b.filter((s) => s.q === 1).length };
+  }
+
+  /* 픽토그램을 canvas에 (ICONS의 path만 씀 → Path2D) */
+  const icP = {};
+  function drawIcon(c, ex, x, y, size, ink, ac) {
+    const ps = icP[ex] || (icP[ex] = [...(ICONS[ex] || '').matchAll(/<path([^>]*?)\/>/g)].map((m) => {
+      const a = m[1], d = (a.match(/ d="([^"]+)"/) || [])[1], op = (a.match(/opacity="([\d.]+)"/) || [])[1];
+      return { p: new Path2D(d || ''), acc: / class="a"/.test(a), op: op ? +op : 1 };
+    }));
+    c.save(); c.translate(x, y); c.scale(size / 48, size / 48);
+    ps.forEach((q) => { c.globalAlpha = q.op; c.fillStyle = q.acc ? ac : ink; c.fill(q.p); });
+    c.restore();
+  }
+  const CF = 'system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+  const CK = { blue: '#0A66D1', ink: '#1C1C1E', sub: '#6C6C70', mute: '#8E8E93', line: '#E5E5EA', plate: '#F2F2F7', tile: '#EAF2FD', green: '#248A3D', red: '#C5372C', gold: '#FFC53D' };
+  function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  const comma = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  /* 글자를 폭에 맞게: 넘치면 크기를 줄임 */
+  function fitFont(c, txt, wt, px, maxW, minPx) { let s = px; do { c.font = wt + ' ' + s + 'px ' + CF; if (c.measureText(txt).width <= maxW) break; s -= 1; } while (s > (minPx || 12)); return s; }
+
+  function drawCard(d) {
+    const W = 1080, M = 72;
+    /* 줄: 무게 운동은 한 줄씩, 맨몸 운동은 한 줄로 묶어 첫 맨몸 운동 자리에 */
+    const items = []; let bwRow = null;
+    d.rows.forEach((r) => { if (r.bw) { if (!bwRow) items.push(bwRow = { bw: true, list: [] }); bwRow.list.push(r); } else items.push(r); });
+    const nW = items.filter((r) => !r.bw).length, hasBw = !!bwRow, swarm = d.rows.filter((r) => !r.bw && r.dv !== null);
+    const many = items.length > 7;
+    /* 겹치지 않게 아이콘 쌓기(beeswarm): 예상 대비 −10~+10% 축 위 */
+    const R = many ? 30 : 36, X0 = M + R, X1 = W - M - R, DMAX = 10, xOf = (v) => X0 + (Math.max(-DMAX, Math.min(DMAX, v)) + DMAX) / (2 * DMAX) * (X1 - X0);
+    /* 같은 자리면 위로 최대 LMAX층, 그다음은 옆으로 비켜 섬 */
+    const placed = [], LMAX = many ? 2 : 3, STEP = R * 2 + 6; let lv = 0;
+    swarm.forEach((r) => {
+      const x = xOf(r.dv); let spot = null;
+      for (let k = 0; k < 30 && !spot; k++) for (const sd of (k ? [1, -1] : [0])) {
+        const cx = Math.max(X0, Math.min(X1, x + sd * k * STEP));
+        for (let l = 0; l < LMAX && !spot; l++) if (!placed.some((p) => p.l === l && Math.abs(p.x - cx) < STEP - 0.5)) spot = { r, x: cx, l };
+        if (spot) break;
+      }
+      if (!spot) spot = { r, x, l: LMAX - 1 };
+      placed.push(spot); lv = Math.max(lv, spot.l + 1);
+    });
+    const heroBase = swarm.length ? (many ? 561 : 616) + lv * (R * 2 + 8) : (many ? 421 : 476);
+    /* 성과 칩: 있는 것만 */
+    const chips = [];
+    if (d.nDv) chips.push(['예상 이상 ' + d.beat + ' / ' + d.nDv, CK.plate, CK.ink]);
+    if (d.up) chips.push(['지난번보다 오름 ' + d.up, '#E6F4EA', '#1E6E31']);
+    if (d.prs) chips.push(['PR ' + d.prs, CK.gold, CK.ink]);
+    if (d.wk !== null && d.wk > 0.05) chips.push(['근력 추세 주 ' + sgn(d.wk) + '%', CK.plate, CK.ink]);
+    if (d.qY) chips.push(['여유 있던 세트 ' + d.qY, CK.plate, CK.ink]);
+    const statsH = many ? 192 : 210, chipH = chips.length ? (many ? 88 : 96) : 0, footH = many ? 112 : 132;
+    let rhW = many ? 104 : 128, rhB = many ? 92 : 112;
+    const rowsH = () => nW * rhW + (hasBw ? rhB : 0);
+    let extra = 0;
+    const fixed = heroBase + statsH + chipH + footH + 24;
+    if (fixed + rowsH() > 1920) { const k = (1920 - fixed) / rowsH(); rhW = Math.max(74, rhW * k); rhB = Math.max(68, rhB * k); }
+    if (fixed + rowsH() < 1350) {
+      const add = 1350 - fixed - rowsH(), per = Math.min(150 - rhW, add / Math.max(1, items.length));
+      if (per > 0) { rhW += per; if (hasBw) rhB += per; }
+      extra = Math.max(0, 1350 - fixed - rowsH());
+    }
+    const heroH = heroBase + Math.round(extra * 0.4) + Math.round(extra * 0.3), H = Math.ceil(fixed + rowsH() + extra);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
+
+    /* ---- 히어로: 파란 판, 날짜 · 컨디션 단어 · 예상 대비 축 ---- */
+    c.fillStyle = CK.blue; c.fillRect(0, 0, W, heroH);
+    const d0 = new Date(d.t0), d1 = new Date(d.t1), hm = (x) => x.getHours() + ':' + pad2(x.getMinutes());
+    let y = 112;
+    c.fillStyle = '#FFFFFF'; c.font = '700 40px ' + CF; c.textAlign = 'left';
+    c.fillText((d0.getMonth() + 1) + '월 ' + d0.getDate() + '일 ' + DOW[d0.getDay()] + '요일', M, y);
+    c.textAlign = 'right'; c.globalAlpha = 0.72; c.font = '600 36px ' + CF;
+    c.fillText(d.t1 - d.t0 > 60e3 ? hm(d0) + ' – ' + hm(d1) : hm(d0), W - M, y);
+    c.globalAlpha = 1; c.textAlign = 'left';
+    y += (many ? 70 : 96) + Math.round(extra * 0.4);
+    c.globalAlpha = 0.72; c.font = '600 34px ' + CF; c.fillText('오늘 컨디션', M, y); c.globalAlpha = 1;
+    const big = many ? 168 : 200;
+    y += big * 0.9 + 8;
+    c.font = '800 ' + big + 'px ' + CF; c.fillText(d.cond[0], M - 6, y);
+    const wordW = c.measureText(d.cond[0]).width;
+    /* 단어 오른쪽: 한 줄 판정 + 근거 숫자 */
+    const tx = M + wordW + 40, tw = W - M - tx;
+    c.font = '700 40px ' + CF; fitFont(c, d.cond[1], '700', 40, tw, 26); c.fillText(d.cond[1], tx, y - big * 0.38);
+    const why = d.sc === null ? d.sets + '세트 완료' : Math.abs(d.sc) < 0.5 ? (d.tops ? '첫 세트가 ' : '세트가 ') + '앱 예상과 딱 맞았어요' : (d.tops ? '첫 세트 평균 ' : '세트 평균 ') + '앱 예상 ' + sgn(d.sc) + '%';
+    c.globalAlpha = 0.78; fitFont(c, why, '600', 32, tw, 22); c.fillText(why, tx, y - 6); c.globalAlpha = 1;
+    const swTop = y + 100 + Math.round(extra * 0.3);
+    if (swarm.length) {
+      c.globalAlpha = 0.62; c.font = '600 26px ' + CF; c.fillText('운동별 첫 세트 · 앱 예상과 비교', M, swTop - 2); c.globalAlpha = 1;
+      const axisY = swTop + lv * (R * 2 + 8) + 20;
+      /* 예상 위쪽 구역을 아주 옅게 */
+      c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(xOf(0), axisY - (lv * (R * 2 + 8) + 34), X1 + R - xOf(0), lv * (R * 2 + 8) + 34);
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(M, axisY); c.lineTo(W - M, axisY); c.stroke();
+      c.font = '600 26px ' + CF; c.textAlign = 'center';
+      [-10, -5, 0, 5, 10].forEach((v) => {
+        const x = xOf(v); c.strokeStyle = v ? 'rgba(255,255,255,.55)' : '#FFFFFF'; c.lineWidth = v ? 3 : 4;
+        c.beginPath(); c.moveTo(x, axisY); c.lineTo(x, axisY + (v ? 14 : 22)); c.stroke();
+        c.fillStyle = v ? 'rgba(255,255,255,.62)' : '#FFFFFF';
+        c.fillText(v ? (v > 0 ? '+' : '−') + Math.abs(v) + '%' : '예상', x, axisY + 56);
+      });
+      c.textAlign = 'left';
+      /* 평균 선 */
+      if (d.sc !== null) {
+        const ax = xOf(d.sc), top = axisY - lv * (R * 2 + 8) - 30;
+        c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.setLineDash([2, 9]); c.lineCap = 'round';
+        c.beginPath(); c.moveTo(ax, axisY - 6); c.lineTo(ax, top); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
+        c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(ax, axisY, 9, 0, Math.PI * 2); c.fill();
+      }
+      placed.forEach((p) => {
+        const cy = axisY - R - 14 - p.l * (R * 2 + 8), above = p.r.dv >= 0;
+        c.fillStyle = above ? '#FFFFFF' : 'rgba(255,255,255,.80)';
+        c.beginPath(); c.arc(p.x, cy, R, 0, Math.PI * 2); c.fill();
+        drawIcon(c, p.r.e, p.x - R * 0.68, cy - R * 0.68, R * 1.36, above ? CK.ink : '#5A6472', above ? CK.blue : '#8A96A8');
+      });
+    }
+
+    /* ---- 숫자 띠: 시간 · 운동 · 세트 · 볼륨 ---- */
+    y = heroH + (many ? 58 : 64);
+    const dm = Math.round((d.t1 - d.t0) / 60000), cols = [
+      [dm >= 60 ? Math.floor(dm / 60) + ':' + pad2(dm % 60) : String(dm || '—'), dm >= 60 ? '' : dm ? '분' : '', '운동 시간'],
+      [String(d.rows.length), '개', '운동'], [String(d.sets), '', '세트'], d.vol ? [comma(d.vol), 'kg', '총 볼륨'] : ['—', '', '총 볼륨']];
+    const cw = (W - 2 * M) / 4;
+    cols.forEach((k, i) => {
+      const x = M + i * cw;
+      c.fillStyle = CK.sub; c.font = '600 28px ' + CF; c.fillText(k[2], x, y);
+      c.fillStyle = CK.ink; const fs = fitFont(c, k[0] + k[1], '700', 68, cw - 20, 36); c.font = '700 ' + fs + 'px ' + CF;
+      c.fillText(k[0], x, y + 82); const vw = c.measureText(k[0]).width;
+      if (k[1]) { c.fillStyle = CK.sub; c.font = '600 ' + Math.round(fs * 0.45) + 'px ' + CF; c.fillText(k[1], x + vw + 6, y + 82); }
+    });
+    /* ---- 성과 칩 ---- */
+    y += many ? 124 : 130;
+    let cx = M; c.font = '700 30px ' + CF;
+    chips.forEach((k) => {
+      const tw2 = c.measureText(k[0]).width + 48; if (cx + tw2 > W - M) return;
+      c.fillStyle = k[1]; rr(c, cx, y, tw2, 62, 31); c.fill();
+      c.fillStyle = k[2]; c.fillText(k[0], cx + 24, y + 42); cx += tw2 + 14;
+    });
+    y = heroH + statsH + chipH;
+    c.fillStyle = CK.line; c.fillRect(M, y - 2, W - 2 * M, 2);
+
+    /* ---- 운동 줄 ---- */
+    items.forEach((r) => {
+      const h = r.bw ? rhB : rhW, mid = y + h / 2;
+      if (r.bw) {
+        let x = M; const ts = Math.min(64, h * 0.62), fs = Math.round(Math.min(32, h * 0.3));
+        r.list.forEach((q) => {
+          c.fillStyle = CK.tile; rr(c, x, mid - ts / 2, ts, ts, ts * 0.28); c.fill();
+          drawIcon(c, q.e, x + ts * 0.14, mid - ts * 0.36, ts * 0.72, CK.ink, CK.blue);
+          x += ts + 14; c.fillStyle = CK.ink; c.font = '600 ' + fs + 'px ' + CF; const nm = EX[q.e].short;
+          c.fillText(nm, x, mid + fs * 0.36); x += c.measureText(nm).width + 8;
+          c.fillStyle = CK.sub; c.font = '600 ' + Math.round(fs * 0.85) + 'px ' + CF; const st = '×' + q.xs.length;
+          c.fillText(st, x, mid + fs * 0.36); x += c.measureText(st).width + 30;
+        });
+        c.textAlign = 'right'; c.fillStyle = CK.mute; c.font = '600 ' + Math.round(fs * 0.85) + 'px ' + CF; c.fillText('맨몸', W - M, mid + fs * 0.3); c.textAlign = 'left';
+      } else {
+        const ts = Math.min(92, h * 0.72), fn = Math.round(Math.min(40, Math.max(30, h * 0.31))), fsz = Math.round(fn * 0.82);
+        c.fillStyle = CK.tile; rr(c, M, mid - ts / 2, ts, ts, ts * 0.28); c.fill();
+        drawIcon(c, r.e, M + ts * 0.14, mid - ts * 0.36, ts * 0.72, CK.ink, CK.blue);
+        const x0 = M + ts + 26, rightW = 196, gW = 132, gx = W - M - rightW - 28 - gW, maxT = gx - 24 - x0;
+        /* 이름 + 배지 */
+        const l1 = mid - h * 0.04, l2 = mid + h * 0.30;
+        const badge = r.pr ? 'PR' : r.tag;
+        c.fillStyle = CK.ink; const nfs = fitFont(c, EX[r.e].name, '700', fn, maxT - (badge ? (r.pr ? 70 : 130) : 0), 22);
+        c.fillText(EX[r.e].name, x0, l1); let bx = x0 + c.measureText(EX[r.e].name).width + 14;
+        if (badge) {
+          c.font = '800 ' + Math.round(nfs * 0.62) + 'px ' + CF; const bw2 = c.measureText(badge).width + 22, bh = Math.round(nfs * 0.92);
+          c.fillStyle = r.pr ? CK.gold : CK.plate; rr(c, bx, l1 - bh * 0.82, bw2, bh, bh / 2); c.fill();
+          c.fillStyle = r.pr ? CK.ink : CK.sub; c.fillText(badge, bx + 11, l1 - bh * 0.82 + bh * 0.7);
+        }
+        /* 세트: 첫 세트(탑) 진하게, 나머지(백오프) 회색 */
+        let sx = x0; const gap = Math.round(fsz * 0.75);
+        const parts = r.xs.map((s, i) => [s.w + '×' + s.r, s === r.top]);
+        let sf = fsz; for (;;) { c.font = '700 ' + sf + 'px ' + CF; const tot = parts.reduce((a, p) => a + c.measureText(p[0]).width, 0) + gap * (parts.length - 1) + (r.top ? 0 : 0); if (tot <= maxT || sf <= 18) break; sf--; }
+        parts.forEach((p, i) => {
+          c.font = (p[1] ? '700 ' : '500 ') + sf + 'px ' + CF; c.fillStyle = p[1] ? CK.ink : CK.mute;
+          c.fillText(p[0], sx, l2); sx += c.measureText(p[0]).width + gap;
+        });
+        /* 예상 대비 작은 막대 (가운데 = 예상) */
+        const gy = l1 - fn * 0.36, gc = gx + gW / 2, dvT = (v) => (Math.abs(v) < 0.5 ? '예상대로' : '예상 ' + (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%');
+        c.fillStyle = CK.plate; rr(c, gx, gy - 7, gW, 14, 7); c.fill();
+        if (r.dv !== null) {
+          const v = Math.max(-DMAX, Math.min(DMAX, r.dv)), L = v / DMAX * (gW / 2);
+          c.fillStyle = v >= 0 ? CK.blue : '#A9B4C2'; rr(c, Math.min(gc, gc + L), gy - 7, Math.max(6, Math.abs(L)), 14, 7); c.fill();
+          c.fillStyle = Math.abs(v) < 0.5 ? CK.mute : v > 0 ? CK.blue : CK.sub; c.font = '700 ' + Math.round(fsz * 0.8) + 'px ' + CF; c.textAlign = 'center';
+          c.fillText(dvT(r.dv), gc, l2);
+          c.textAlign = 'left';
+        } else { c.fillStyle = CK.mute; c.font = '600 24px ' + CF; c.textAlign = 'center'; c.fillText(r.top && r.top.C ? '기준 맞추기' : '—', gc, l2); c.textAlign = 'left'; }
+        c.fillStyle = CK.ink; c.fillRect(gc - 1.5, gy - 13, 3, 26);
+        /* 추정 10RM + 지난번 대비 */
+        c.textAlign = 'right';
+        c.fillStyle = CK.ink; c.font = '700 ' + Math.round(fn * 1.05) + 'px ' + CF;
+        c.font = '600 ' + Math.round(fn * 0.55) + 'px ' + CF; const uw = c.measureText('kg').width; c.fillStyle = CK.sub; c.fillText('kg', W - M, l1);
+        c.fillStyle = CK.ink; c.font = '700 ' + Math.round(fn * 1.05) + 'px ' + CF; c.fillText(f1(r.rm), W - M - uw - 6, l1);
+        c.font = '700 ' + Math.round(fsz * 0.86) + 'px ' + CF;
+        if (r.chg !== null) { const up = r.chg > 0.5, dn = r.chg < -0.5; c.fillStyle = up ? CK.green : dn ? CK.red : CK.mute; c.fillText((up ? '▲ ' : dn ? '▼ ' : '') + (up || dn ? Math.abs(r.chg).toFixed(1) + '%' : '그대로'), W - M, l2); }
+        else { c.fillStyle = CK.mute; c.font = '600 ' + Math.round(fsz * 0.78) + 'px ' + CF; c.fillText('추정 10RM', W - M, l2); }
+        c.textAlign = 'left';
+      }
+      y += h;
+      c.fillStyle = CK.line; c.fillRect(M + (r.bw ? 0 : 0), y - 1, W - 2 * M, 1);
+    });
+
+    /* ---- 서명 ---- */
+    const fy = H - (many ? 54 : 66);
+    c.save(); c.translate(M + 22, fy - 12); c.fillStyle = CK.blue; rr(c, -22, -22, 44, 44, 11); c.fill();
+    c.rotate(-35 * Math.PI / 180); c.fillStyle = '#FFFFFF'; const u = 44 / 64;
+    rr(c, (8 - 32) * u, (19 - 32) * u, 14 * u, 26 * u, 7 * u); c.fill(); rr(c, (42 - 32) * u, (19 - 32) * u, 14 * u, 26 * u, 7 * u); c.fill(); c.fillRect((21 - 32) * u, (28 - 32) * u, 22 * u, 8 * u);
+    c.restore();
+    c.fillStyle = CK.ink; c.font = '800 34px ' + CF; c.fillText('Dumbell', M + 62, fy);
+    c.textAlign = 'right'; c.fillStyle = CK.mute; c.font = '600 26px ' + CF;
+    if (nW) c.fillText('추정 10RM = 무게×(30+횟수)÷40', W - M, fy - 2);
+    c.textAlign = 'left';
+    return cv;
+  }
+
+  async function openCard(b) {
+    if (!b || !b.length) { toast('아직 기록이 없어요'); return; }
+    cardB = b; cardFile = null;
+    if (cardUrl) { URL.revokeObjectURL(cardUrl); cardUrl = ''; }
+    const d = cardData(b), d0 = new Date(d.t0);
+    $('shareSub').textContent = '공유 → 카카오톡 단톡방을 고르면 그대로 보내져요';
+    $('shareShot').innerHTML = '';
+    $('shareGo').disabled = true;
+    if (!$('shareDlg').open) $('shareDlg').showModal();
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+    const cv = drawCard(d);
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    if (cardB !== b) return;
+    const name = 'dumbell-' + dstr(d0) + '.png';
+    cardUrl = URL.createObjectURL(blob);
+    try { cardFile = new File([blob], name, { type: 'image/png' }); } catch (e) { cardFile = null; }
+    const img = new Image(); img.src = cardUrl; img.alt = '운동 결과 카드'; $('shareShot').appendChild(img);
+    $('shareSave').href = cardUrl; $('shareSave').download = name;
+    const can = !!(cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] }));
+    $('shareGo').disabled = false;
+    $('shareGo').textContent = can ? '공유' : '이미지 열기';
+    if (!can) $('shareSub').textContent = '사진을 길게 눌러 저장한 뒤 단톡방에 보내세요';
+  }
+  $('shareGo').addEventListener('click', async () => {
+    if (!cardUrl) return;
+    if (cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
+      try { await navigator.share({ files: [cardFile] }); } catch (e) { if (e && e.name !== 'AbortError') toast('공유하지 못했어요 · 사진을 길게 눌러 저장하세요', 4200); }
+    } else window.open(cardUrl, '_blank');
+  });
 
   /* ---------- boot ---------- */
   document.addEventListener('visibilitychange', () => {
