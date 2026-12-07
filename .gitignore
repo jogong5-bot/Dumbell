@@ -1,3 +1,4 @@
 backup/*/
 review/ux2/shots/
 review/ux2/tmp/
+__pycache__/
