@@ -3214,6 +3214,10 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     const vsLast = !ch.length ? sets + '세트를 했어요.' : up.length && dn.length ? '지난번보다 ' + up.length + '개는 오르고 ' + dn.length + '개는 내려갔어요.'
       : up.length ? '지난번보다 ' + ch.length + '개 중 ' + up.length + '개가 올랐고 내려간 건 없어요.' : dn.length ? '지난번보다 ' + ch.length + '개 중 ' + dn.length + '개가 내려갔고 오른 건 없어요.' : '지난번과 기록이 모두 같았어요.';
     const vsPlan = sc === null ? '' : Math.abs(sc) < 0.5 ? subj + ' 예상과 거의 같았어요.' : subj + ' 예상보다 평균 ' + hl(sc) + '어요.';
+    /* 0. 예상보다 +10% 넘게 튄 세트 = 컨디션으로 설명 안 됨 → 반동·입력 실수부터 의심 (칭찬·PR보다 먼저) */
+    const jp = w.filter((r) => r.jump);
+    if (jp.length) return [jo(names(jp), '이', '가') + ' 예상보다 ' + Math.round(JUMP * 100) + '% 넘게 높았어요. 반동이나 입력 실수일 수 있어요.',
+      '반동 없이 한 게 맞다면 그대로 두세요. 다음 추천엔 +' + Math.round(JUMP * 100) + '%까지만 반영해요.'];
     if (sc === null) {
       if (prs.length >= 2) return ['PR을 ' + prs.length + '개 세웠어요. 근력이 실제로 늘었어요.', names(prs) + '에서 최고 기록이 나왔어요.'];
       return w.length ? ['오늘은 시작 기준을 잡는 날이라 아직 평가하지 않아요.', '다음 세션부터 앱 예상과 비교해서 평가해요.'] : ['맨몸 운동 ' + sets + '세트를 마쳤어요.', '맨몸 운동은 완료 여부만 기록해요.'];
@@ -3282,10 +3286,11 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       let prev = null, best0 = 0;
       for (const s of all) { if (s.ts >= xs[0].ts) break; if (s.ex !== e) continue; if (isTop(s)) prev = s; best0 = Math.max(best0, e10(s.w, s.r)); }
       const rm = e10(head.w, head.r), bestNow = Math.max(...xs.map((s) => e10(s.w, s.r)));
+      const jump = xs.some((x) => !x.C && x.P > 0 && pct(e10(x.w, x.r), Math.max(x.P, x.Pr || 0)) > JUMP * 100);
       const tv = trend(e).ev, missOf = (s) => !!s && !s.C && !s.R && typeof s.T === 'number' && e10(s.w, s.r) < s.T - 1e-6;
-      return { e, xs, top, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm, kind: tv.kind, miss2: missOf(top) && missOf(prev),
+      return { e, xs, top, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm, kind: tv.kind, jump, miss2: missOf(top) && missOf(prev),
         chg: top && prev && !top.R ? pct(rm, e10(prev.w, prev.r)) : null,
-        pr: best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
+        pr: !jump && best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
         tag: top && top.R ? '기준 재설정' : top && !prev ? '첫 기록' : !top ? '이어서' : '',
         wk: typeof tv.wk === 'number' && tv.kind !== 'fast' && tv.kind !== 'cap' ? tv.wk : null };
     });
