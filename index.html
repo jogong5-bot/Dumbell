@@ -174,8 +174,8 @@ button{cursor:pointer}
 .xrow em{font-style:normal;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .xrow.ok span{color:var(--mute)}.xrow.ok em{color:var(--greenTxt);font-weight:600}
 .xrow.lapb{position:relative}
-.xrow.lapb::after{content:'';position:absolute;left:12px;right:12px;top:0;border-top:1px dashed rgba(10,102,209,.4)}
-.xrow.lapb::before{content:'다음 바퀴';position:absolute;left:50%;top:0;transform:translate(-50%,-50%);z-index:1;font-size:10.5px;font-weight:600;line-height:14px;color:var(--blue);background:var(--bg);padding:0 8px;border-radius:7px;white-space:nowrap}
+.xrow.lapb::after{content:'';position:absolute;left:8px;right:8px;top:-1px;border-top:2px dashed rgba(10,102,209,.8)}
+.xrow.lapb::before{content:'다음 바퀴';position:absolute;left:50%;top:0;transform:translate(-50%,-50%);z-index:1;font-size:11px;font-weight:700;line-height:17px;color:#fff;background:var(--blue);padding:0 9px;border-radius:9px;white-space:nowrap;box-shadow:0 0 0 3px var(--bg)}
 .xrow.cur{background:var(--plate);border-radius:12px;border-bottom-color:transparent}
 .xrow.cur{box-shadow:inset 3px 0 0 var(--blue)}.xrow.cur span{font-weight:600}.xrow.cur em{color:var(--blue);font-weight:600}
 .lp-trend{flex:none;display:flex;flex-direction:column;gap:6px;padding-top:14px;border-top:.5px solid var(--line)}
@@ -213,6 +213,8 @@ button{cursor:pointer}
 .pwheel .lens{position:absolute;left:10px;right:10px;top:var(--ly);height:var(--rh);border-radius:16px;background:rgba(10,102,209,.07);box-shadow:inset 0 0 0 1.5px rgba(10,102,209,.22),0 2px 14px rgba(10,102,209,.1)}
 .pwheel .lens::before{content:'';position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:0 2px 2px 0;background:var(--blue)}
 .exhead .grip{flex:none;margin-left:auto;color:var(--faint)}
+.setrow{position:relative}.setrow .backp{position:absolute;right:0;top:50%;transform:translateY(-50%);min-height:30px;max-width:62%;padding:0 11px;box-shadow:0 0 0 4px var(--bg)}.setrow .backp b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.setrow .eta:has(~.backp:not([hidden])){visibility:hidden}   /* 돌아가기 알약이 뜨면 남은 세트·시각 글자 자리를 씀(줄 높이 그대로) */
 @media (min-width:560px) and (min-height:480px){.exhead .grip{display:none}}
 .xrow .nm{display:flex;flex-direction:column;gap:1px;min-width:0}
 .xrow .meta{display:flex;align-items:baseline;gap:8px;font-size:12px;font-weight:500}
@@ -562,7 +564,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
         <span style="display:flex;gap:8px"><button type="button" class="pill" id="evalBtn">지난 운동 평가</button><button type="button" class="pill endp" id="endBtn" hidden>운동 종료</button><a class="pill" href="food/" style="text-decoration:none">식단</a></span>
       </div>
       <div class="exhead"><div class="extile" id="exTile"></div><h1 id="exName"></h1><svg class="grip" width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l4-4 4 4M4 15l4 4 4-4"/></svg></div>
-      <div class="setrow"><div class="bars setbars" id="setBars" aria-hidden="true"></div><span class="eta" id="eta"></span></div>
+      <div class="setrow"><div class="bars setbars" id="setBars" aria-hidden="true"></div><span class="eta" id="eta"></span><button type="button" class="pill backp" id="backBtn" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg><b id="backNm"></b></button></div>
     </header>
 
     <section class="hero" id="hero" aria-label="이번 세트">
@@ -1278,6 +1280,12 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     for (let k = 1; k <= ORDER.length; k++) { const i = (from + k) % ORDER.length; if (doneCount(ORDER[i]) < nSets(ORDER[i])) return i; }
     return -1;
   }
+  /* 하던 운동: 마지막 세트를 넣은 운동(이번 바퀴에서 세트가 남았으면 그 운동, 다 했거나 지난 바퀴면 그다음 남은 운동) — 다른 운동 구경 중이면 '↩ 돌아가기' 알약 */
+  function homeIdx() {
+    const e = lastEx(); if (!e) return -1;
+    const i = ORDER.indexOf(e); if (i < 0) return -1;
+    return doneCount(e) > 0 && doneCount(e) < nSets(e) ? i : nextIncomplete(i);
+  }
 
   /* ---------- state ---------- */
   const cur = { w: 10, r: 10 };
@@ -1360,6 +1368,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     renderEnd();
     $('exName').textContent = EX[ex].name;
     $('exTile').innerHTML = icon(ex, 40, '');
+    { const h = homeIdx(), bb = $('backBtn'); bb.hidden = h < 0 || h === data.idx; if (!bb.hidden) { $('backNm').textContent = EX[ORDER[h]].name; bb.setAttribute('aria-label', '하던 운동 ' + EX[ORDER[h]].name + '(으)로 돌아가기'); } }
     let sb = ''; for (let k = 0; k < N; k++) sb += '<i class="' + (k < n ? 'd' : k === n ? 'c' : '') + '"></i>';
     $('setBars').innerHTML = sb;
 
@@ -2147,6 +2156,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   $('kList').addEventListener('click', openList);
   $('dayPos').addEventListener('click', openList);
+  $('backBtn').addEventListener('click', () => { const h = homeIdx(); if (h < 0 || h === data.idx) return; buzz(8); goIdx(h, cdiff(data.idx, h) < 0 ? 'prev' : 'next'); });
 
   /* ---------- done moment → auto advance ---------- */
   function showDone(ex, sg) {
