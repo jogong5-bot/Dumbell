@@ -564,7 +564,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
         <span style="display:flex;gap:8px"><button type="button" class="pill" id="evalBtn">지난 운동 평가</button><button type="button" class="pill endp" id="endBtn" hidden>운동 종료</button><a class="pill" href="food/" style="text-decoration:none">식단</a></span>
       </div>
       <div class="exhead"><div class="extile" id="exTile"></div><h1 id="exName"></h1><svg class="grip" width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l4-4 4 4M4 15l4 4 4-4"/></svg></div>
-      <div class="setrow"><div class="bars setbars" id="setBars" aria-hidden="true"></div><span class="eta" id="eta"></span><button type="button" class="pill backp" id="backBtn" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg><b id="backNm"></b></button></div>
+      <div class="setrow"><div class="bars setbars" id="setBars" aria-hidden="true"></div><span class="eta" id="eta"></span><button type="button" class="pill backp" id="backBtn" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg><b>진행 중인 운동</b></button></div>
     </header>
 
     <section class="hero" id="hero" aria-label="이번 세트">
@@ -1368,7 +1368,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     renderEnd();
     $('exName').textContent = EX[ex].name;
     $('exTile').innerHTML = icon(ex, 40, '');
-    { const h = homeIdx(), bb = $('backBtn'); bb.hidden = h < 0 || h === data.idx; if (!bb.hidden) { $('backNm').textContent = EX[ORDER[h]].name; bb.setAttribute('aria-label', '하던 운동 ' + EX[ORDER[h]].name + '(으)로 돌아가기'); } }
+    { const h = homeIdx(), bb = $('backBtn'); bb.hidden = h < 0 || h === data.idx; if (!bb.hidden) bb.setAttribute('aria-label', '진행 중인 운동 ' + EX[ORDER[h]].name + '(으)로 돌아가기'); }
     let sb = ''; for (let k = 0; k < N; k++) sb += '<i class="' + (k < n ? 'd' : k === n ? 'c' : '') + '"></i>';
     $('setBars').innerHTML = sb;
 
@@ -2088,15 +2088,9 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     const jp = !bw && s.P > 0 ? pct(eff(s), s.P) : 0, rj = !bw && n > 0 ? repJudge(s) : null, restHurt = restShort && rj && rj.restHurt;
     toast(jp > JUMP * 100 ? '⚠ 예상보다 너무 높아요 · 기록을 확인해 주세요' : restHurt ? '휴식 ' + secTxt(sg.el) + ' · ' + rj.txt + ' · 다음은 끝까지' : (n + 1) + '세트 ' + (bw ? '완료' : '저장 · ' + s.w + 'kg × ' + s.r + '회'), jp > JUMP * 100 || restHurt ? 4200 : 0);   /* 경고는 읽을 시간을 더 줌 */
   });
-  /* 세트 진행 중(1세트 이상, 마지막 전)엔 «·» 한 번 더 눌러야 이동: kg 버튼 옆이라 잘못 눌림 방지 */
-  let navArm = '';
+  /* «·»는 세트 진행 중에도 바로 이동(12-12 사용자: 바퀴를 막지 말 것 — 잘못 넘기면 '↩ 진행 중인 운동' 알약으로 복귀) */
   const padNav = (d, cnt) => {
-    const ex = curEx(), n = doneCount(ex), k = d < 0 ? 'p' : 'n';
-    if (!showingDone && n > 0 && n < nSets(ex) && navArm !== k) {
-      navArm = k; setTimeout(() => { if (navArm === k) navArm = ''; }, 2000);
-      buzz(8); toast('세트 진행 중 · 한 번 더 누르면 ' + (d < 0 ? '이전' : '다음') + ' 운동으로'); return;
-    }
-    navArm = ''; flushSwap(); const i0 = data.idx; padRoll = true; goIdx(data.idx + d * (cnt || 1), d < 0 ? 'prev' : 'next', 0, true); padRoll = false; if (data.idx !== i0) wTick();
+    flushSwap(); const i0 = data.idx; padRoll = true; goIdx(data.idx + d * (cnt || 1), d < 0 ? 'prev' : 'next', 0, true); padRoll = false; if (data.idx !== i0) wTick();
   };
   /* 누르고 있으면 연속 이동: 베지어 곡선으로 점점 빨라짐(피젯 스피너처럼) — 세트 진행 중 확인도 길게 누르면 통과 */
   const bez = (x1, y1, x2, y2) => (x) => {   /* CSS cubic-bezier(x1,y1,x2,y2): x → y (이분법) */
