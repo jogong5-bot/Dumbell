@@ -3199,6 +3199,62 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   }
   $('done').addEventListener('click', (e) => { if (e.target.closest('[data-end]')) endWorkout(); });
 
+  /* 카드 판정: [큰 단어 2글자, 한 줄 판정, 근거 숫자] — 위에서부터 먼저 맞는 상황 하나 (냉정하게: 예상만큼이면 '정상', 칭찬은 숫자가 있을 때만) */
+  function cardVerdict(o) {
+    const { w, tops, sc, sets, usual, qs } = o, nm = (r) => EX[r.e].short, pp = (v) => sgn(v) + '%';
+    const nPr = w.filter((r) => r.pr).length;
+    if (sc === null && nPr >= 2) return ['경신', 'PR ' + nPr + '개 · 실제로 늘었음', sets + '세트 · 앱 예상 비교 없음'];
+    if (sc === null) return w.length ? ['측정', '시작 기준 잡는 날', '판정은 다음 세션부터'] : ['완료', '맨몸 운동만 한 날', sets + '세트 완료'];
+    const base = (tops.length ? '첫 세트 평균 ' : '세트 평균 ') + '예상 ' + pp(sc);
+    const dvs = w.filter((r) => r.dv !== null), prs = w.filter((r) => r.pr).length;
+    const ch = w.filter((r) => r.chg !== null), up = ch.filter((r) => r.chg > 0.5).length, dn = ch.filter((r) => r.chg < -0.5).length, m2 = w.filter((r) => r.miss2);
+    const n = qs.length, qL = qs.filter((s) => s.q === -1).length, qY = qs.filter((s) => s.q === 1).length;
+    /* 1. 평소보다 확 짧게 끝냄 */
+    if (usual && usual >= 8 && sets < usual * 0.6)
+      return ['단축', sc >= 2 ? '잘 되는 날 일찍 접음' : sc <= -2 ? '안 풀려서 일찍 접음' : '평소보다 짧게 끝냄', sets + '세트 · 평소 ' + usual + '세트'];
+    /* 2. PR 여러 개 */
+    if (prs >= 2 && sc > -1.5) return ['경신', 'PR ' + prs + '개 · 실제로 늘었음', base];
+    /* 3. 예상을 크게 넘김 = 앱 목표가 낮았다는 뜻 */
+    if (sc >= 5) return ['초과', '예상을 크게 넘김', base + ' · 목표가 낮았음'];
+    /* 4. 뒤로 갈수록 무너짐 (앞 절반 vs 뒤 절반) */
+    if (tops.length >= 4) {
+      const h = tops.length >> 1, fA = avgOf(tops.slice(0, h).map((r) => r.dvTop)), fB = avgOf(tops.slice(h).map((r) => r.dvTop));
+      if (fB - fA <= -4 && fB <= -2) return ['방전', '뒤로 갈수록 무너짐', '앞쪽 ' + pp(fA) + ' → 뒤쪽 ' + pp(fB)];
+    }
+    /* 5. 한 부위(또는 한 운동)만 처짐 — 나머지는 멀쩡 */
+    if (dvs.length >= 3) {
+      let weak = null;
+      const ms = [...new Set([].concat(...dvs.map((r) => MUSCLE[r.e] || [])))];
+      ms.forEach((m) => {
+        const inn = dvs.filter((r) => (MUSCLE[r.e] || []).includes(m)), out = dvs.filter((r) => !inn.includes(r));
+        if (inn.length < 2 || out.length < 2) return;
+        const a = avgOf(inn.map((r) => r.dv)), z = avgOf(out.map((r) => r.dv));
+        if (a <= -4 && z >= -1.5 && (!weak || a < weak.a)) weak = { nm: m, a, z };
+      });
+      if (!weak) {
+        const lo = dvs.reduce((a, r) => (r.dv < a.dv ? r : a)), z = avgOf(dvs.filter((r) => r !== lo).map((r) => r.dv));
+        if (lo.dv <= -6 && z >= -1) weak = { nm: nm(lo), a: lo.dv, z };
+      }
+      if (weak) return ['약점', weak.nm + '만 처졌음', weak.nm + ' ' + pp(weak.a) + ' · 나머지 ' + pp(weak.z)];
+    }
+    /* 6. 뒷걸음: 2번 연속 미달 여러 개, 또는 지난번보다 내려간 게 절반 이상 */
+    if (m2.length >= 2) return ['후퇴', '2번 연속 미달 ' + m2.length + '개', m2.slice(0, 2).map(nm).join('·') + (m2.length > 2 ? ' 외' : '') + ' · 앱이 3% 낮춤'];
+    if (ch.length >= 3 && dn * 2 >= ch.length && sc <= -1.5) return ['후퇴', '지난번보다 ' + dn + '개 내려감', '오른 건 ' + up + '개 · ' + base];
+    /* 7. 운동마다 들쭉날쭉 (평균은 그럭저럭) */
+    if (dvs.length >= 3 && sc > -1.5 && sc < 3) {
+      const hi = dvs.reduce((a, r) => (r.dv > a.dv ? r : a)), lo = dvs.reduce((a, r) => (r.dv < a.dv ? r : a));
+      if (hi.dv >= 3 && lo.dv <= -4) return ['기복', '운동마다 들쭉날쭉', nm(hi) + ' ' + pp(hi.dv) + ' · ' + nm(lo) + ' ' + pp(lo.dv)];
+    }
+    /* 8. 오늘은 괜찮아도 추세가 제자리 */
+    const tr = w.filter((r) => ['up', 'fast', 'flat', 'down'].includes(r.kind)), st = tr.filter((r) => r.kind === 'flat' || r.kind === 'down').length;
+    if (sc < 2 && st >= 3 && st * 2 >= tr.length) return ['정체', st + '개 운동 추세 제자리', '최근 8주 기준 · 잠·식사 점검'];
+    /* 9. 세트 여유 입력이 한쪽으로 쏠림 */
+    if (n >= 6 && qL / n >= 0.4) return ['한계', '한계 세트가 너무 많음', '한계 ' + qL + ' / ' + n + '세트 · 피로 쌓이는 중'];
+    if (n >= 6 && qY / n >= 0.4 && sc >= 0) return ['여력', '남기고 끝낸 세트 많음', '여유 ' + qY + ' / ' + n + '세트 · 더 할 수 있었음'];
+    /* 10. 기본: 예상 대비 */
+    const why = Math.abs(sc) < 0.5 ? (tops.length ? '첫 세트가 ' : '세트가 ') + '예상과 딱 맞음' : base;
+    return sc >= 2 ? ['상회', '예상보다 잘함', why] : sc > -1.5 ? ['정상', '예상만큼만 했음', why] : sc > -4 ? ['미달', '예상에 못 미침', why] : ['부진', '확실히 안 된 날', why];
+  }
   /* 카드에 들어갈 숫자 (블록 평가 blockEval과 같은 기준: 첫 세트 = 그 운동 세션 1세트, 예상 대비는 C·R 제외) */
   function cardData(b) {
     const smp = !!b[0].sample, all = smp ? data.sets.slice().sort((a, c) => a.ts - c.ts) : realSets(), first = {};
@@ -3214,8 +3270,8 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       let prev = null, best0 = 0;
       for (const s of all) { if (s.ts >= xs[0].ts) break; if (s.ex !== e) continue; if (isTop(s)) prev = s; best0 = Math.max(best0, e10(s.w, s.r)); }
       const rm = e10(head.w, head.r), bestNow = Math.max(...xs.map((s) => e10(s.w, s.r)));
-      const tv = trend(e).ev;
-      return { e, xs, top, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm,
+      const tv = trend(e).ev, missOf = (s) => !!s && !s.C && !s.R && typeof s.T === 'number' && e10(s.w, s.r) < s.T - 1e-6;
+      return { e, xs, top, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm, kind: tv.kind, miss2: missOf(top) && missOf(prev),
         chg: top && prev && !top.R ? pct(rm, e10(prev.w, prev.r)) : null,
         pr: best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
         tag: top && top.R ? '기준 재설정' : top && !prev ? '첫 기록' : !top ? '이어서' : '',
@@ -3223,8 +3279,11 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     });
     const w = rows.filter((r) => !r.bw), tops = w.filter((r) => r.dvTop !== null), dvs = w.filter((r) => r.dv !== null);
     const sc = tops.length ? avgOf(tops.map((r) => r.dvTop)) : dvs.length ? avgOf(dvs.map((r) => r.dv)) : null;
-    const cond = sc === null ? ['완료', w.length ? '시작 기준을 맞춘 날이에요' : '맨몸 운동을 끝냈어요']
-      : sc >= 3 ? ['최상', '예상보다 잘했어요'] : sc > -2 ? ['좋음', '계획대로 해냈어요'] : sc > -4 ? ['보통', '조금 힘든 날이었어요'] : ['피곤', '힘든 날이었어요'];
+    /* 평소 세트 수: 이 블록 전 최근 10번 블록(4세트 이상)의 중앙값 — 3번 이상 있어야 비교 */
+    const pool = smp ? blkOf(all.filter((s) => s.sample)) : blocks();
+    const prior = pool.filter((x) => x[x.length - 1].ts < b[0].ts && x.length >= 4).slice(-10).map((x) => x.length).sort((a, c) => a - c);
+    const usual = prior.length >= 3 ? prior[prior.length >> 1] : null;
+    const cond = cardVerdict({ w, tops, sc, sets: b.length, usual, qs: b.filter((s) => !isBw(s.ex)) });
     const wks = w.filter((r) => r.wk !== null);
     return { b, rows, sc, cond, tops: tops.length, t0: b[0].ts, t1: b[b.length - 1].ts, sets: b.length,
       vol: b.reduce((a, s) => a + (isBw(s.ex) ? 0 : s.w * s.r), 0),
@@ -3307,7 +3366,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     c.fillText(d.t1 - d.t0 > 60e3 ? hm(d0) + ' – ' + hm(d1) : hm(d0), W - M, y);
     c.globalAlpha = 1; c.textAlign = 'left';
     y += (many ? 70 : 96) + Math.round(extra * 0.4);
-    c.globalAlpha = 0.72; c.font = '600 34px ' + CF; c.fillText('오늘 컨디션', M, y); c.globalAlpha = 1;
+    c.globalAlpha = 0.72; c.font = '600 34px ' + CF; c.fillText('오늘 판정', M, y); c.globalAlpha = 1;
     const big = many ? 168 : 200;
     y += big * 0.9 + 8;
     c.font = '800 ' + big + 'px ' + CF; c.fillText(d.cond[0], M - 6, y);
@@ -3315,7 +3374,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     /* 단어 오른쪽: 한 줄 판정 + 근거 숫자 */
     const tx = M + wordW + 40, tw = W - M - tx;
     c.font = '700 40px ' + CF; fitFont(c, d.cond[1], '700', 40, tw, 26); c.fillText(d.cond[1], tx, y - big * 0.38);
-    const why = d.sc === null ? d.sets + '세트 완료' : Math.abs(d.sc) < 0.5 ? (d.tops ? '첫 세트가 ' : '세트가 ') + '앱 예상과 딱 맞았어요' : (d.tops ? '첫 세트 평균 ' : '세트 평균 ') + '앱 예상 ' + sgn(d.sc) + '%';
+    const why = d.cond[2];
     c.globalAlpha = 0.78; fitFont(c, why, '600', 32, tw, 22); c.fillText(why, tx, y - 6); c.globalAlpha = 1;
     const swTop = y + 100 + Math.round(extra * 0.3);
     if (swarm.length) {
