@@ -1,5 +1,10 @@
 # HANDOFF — 덤벨 결과 카드 평가 멘트 (2026-12-12)
-목표 / 상태: ✅ 완료 — 결과 카드 평가를 상황별 문장으로 (12-12 `cardVerdict` 배포. 사용자 피드백: 명사 말고 문장, 냉정 = 평가지 말투 아님 → 반영)
+목표 / 상태: 남은 필수 1개 — 결과 카드 평가 문장 줄바꿈 다듬기 (이전: 상황별 문장 (12-12 `cardVerdict` 배포. 사용자 피드백: 명사 말고 문장, 냉정 = 평가지 말투 아님 → 반영)
+- 다음 할 일 1 [Claude]: 사용자 디스코드 원문 '덤벨 앱 운동 종료 후 카드 문구 줄 넘김 잘해줘야지 걍 나열하지 말고' → `cardVerdict()` 문장에 의미 단위 줄바꿈 지점('
+')을 직접 넣고(절·문장마다 한 줄: 예 '앞쪽 운동은 예상보다 1.5% 높았는데
+뒤쪽은 5.0% 낮았어요.
+뒤로 갈수록 힘이 빠졌어요.'), `drawCard`의 `wrapT`는 '
+' 먼저 자르고 한 줄이 넘치면 글자를 줄임(숫자·%·조사가 '1.5% / 높았는데'처럼 갈라지지 않게, 띄어쓰기 줄바꿈은 최후 수단). 덧붙임도 한 줄 한 생각. 지금은 폭 기준 자동 줄바꿈이라 아무 데서나 끊김. 시험: scratchpad에 index.html 복사 + `window.T={seed,cardData,cardVerdict,blkOf,drawCard}` 노출 + probe.js, `python -m http.server 8766` + headless Edge `--screenshot`(playwright는 chrome 없어 안 됨). 끝나면 main 푸시·Pages 빌드 확인.
 - 12-12 사용자: 지난 운동 평가 창 문구는 그대로 둠(카드만 새 문장). 카드에도 반동 의심(+10% 넘게 튄 세트 `jump`) 판정을 맨 먼저 넣고 그 운동은 PR에서 뺌 — 운동 중 토스트·오늘 현황·지난 운동 평가엔 원래 있었음.
 - 남은 필수: 없음
 - 결과물(웹앱): 덤벨 https://jogong5-bot.github.io/Dumbell/ · Fool https://jogong5-bot.github.io/Dumbell/food/ (어디서나 열림)
