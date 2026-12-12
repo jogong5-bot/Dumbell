@@ -1,6 +1,5 @@
 # HANDOFF — 덤벨 결과 카드 평가 멘트 (2026-12-12)
-목표 / 상태: 남은 필수 1개 — 결과 카드 평가 문장 줄바꿈 다듬기 (상황별 문장 `cardVerdict`는 12-12 배포됨 · 사용자: 명사 말고 문장, 냉정 = 평가지 말투 아님)
-- 다음 할 일 1 [Claude]: 사용자 디스코드 원문 '덤벨 앱 운동 종료 후 카드 문구 줄 넘김 잘해줘야지 걍 나열하지 말고' → `cardVerdict()` 문장에 의미 단위 줄바꿈 표시(NL 문자)를 직접 넣어 절·문장마다 한 줄(예: 앞쪽 운동은 예상보다 1.5% 높았는데 / 뒤쪽은 5.0% 낮았어요. / 뒤로 갈수록 힘이 빠졌어요.), `drawCard`의 `wrapT`는 그 표시로 먼저 자르고 넘치면 글자를 줄임(숫자·%와 뒷말이 갈라지지 않게, 띄어쓰기 줄바꿈은 최후 수단). 덧붙임도 한 줄 한 생각. 시험: scratchpad에 index.html 복사 + `window.T={seed,cardData,cardVerdict,blkOf,drawCard}` 노출 + probe.js, `python -m http.server 8766` + headless Edge `--screenshot`(playwright는 chrome 없어 안 됨). 끝나면 main(remote 이름 dumbell) 푸시·Pages 빌드 확인.
+목표 / 상태: ✅ 완료 — 결과 카드 평가 문장(상황별 `cardVerdict`) + 의미 단위 줄바꿈(`vBreak`·`wrapT`) 12-12 배포
 - 12-12 사용자: 지난 운동 평가 창 문구는 그대로 둠(카드만 새 문장). 카드에도 반동 의심(+10% 넘게 튄 세트 `jump`) 판정을 맨 먼저 넣고 그 운동은 PR에서 뺌 — 운동 중 토스트·오늘 현황·지난 운동 평가엔 원래 있었음.
 - 결과물(웹앱): 덤벨 https://jogong5-bot.github.io/Dumbell/ · Fool https://jogong5-bot.github.io/Dumbell/food/ (어디서나 열림)
 - 셰이더(WebGL)는 안 쓰기로 설명함(계산은 이미 가벼움). 세부는 CLAUDE.md '바퀴 손맛'.
