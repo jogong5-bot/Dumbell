@@ -14,7 +14,7 @@ import base64, datetime, json, random, string, subprocess, sys, time
 
 REPO, BR, PATH = "jogong5-bot/Dumbell", "data", "food.json"
 KST = datetime.timezone(datetime.timedelta(hours=9))
-sys.stdout.reconfigure(encoding="utf-8")
+if sys.stdout: sys.stdout.reconfigure(encoding="utf-8")
 
 
 def gh(args, inp=None):
