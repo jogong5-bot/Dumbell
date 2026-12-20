@@ -696,7 +696,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
 <script>
 {
   'use strict';
-  const KEY = 'dumbbell-custom-v1';
+  const KEY = 'dumbbell-custom-v2';   /* 12/20 v2 근비대: 기록 새로 시작(v1 기록은 v1/ 페이지·data.json 에 그대로) */
   const MIN_W = 3, MAX_W = 24, SETS = 3, CAP_R = 15;
   /* back-off (2·3세트): 세트당 추정10RM 손실 L(t) = L120 × g(t)/g(120), g(t) = G_FLOOR + e^(−t/TAU), t = 실제 휴식(초)
      type: c = 복합(무게 유지), i = 고립(MMC: 무게 낮추고 1세트 횟수 이상), f = 초경량(무게 고정) */
@@ -705,19 +705,19 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   const RATE = 0.02, REC_H = 48, REC_PEN = 0.02, BREAK_D = 14, DELOAD = 0.97, RMIN = 8, RMAX = 15, RMAX_LIGHT = 20;   /* v2(12/20 근비대): 5~12회 → 8~15회 */
   const GOAL_DAYS = 90, WINDOW_DAYS = 56, EVAL_N = 6, THRESH = 0.5, FAST = 4, DONE_MS = 1600;
 
-  /* 사용자 지정 순서. start = 10RM 무게(kg), bw = 맨몸(완료만 기록) */
+  /* 사용자 지정 순서. start = 10RM 무게(kg) — v2(12/20): v1 마지막 1세트 추정10RM의 90%(2회 남기기), bw = 맨몸(완료만 기록) */
   const EX = {
     frog:    { name: '프로그 펌프', short: '프로그 펌프', bw: true },
     chintuck:{ name: '친턱', short: '친턱', bw: true },
-    sumo:    { name: '덤벨 스모 스쿼트', short: '스모 스쿼트', start: 20, type: 'c' },
-    rdl:     { name: '루마니안 데드리프트', short: '루마니안 데드', start: 23, type: 'c' },
-    lateral: { name: '레터럴 레이즈', short: '레터럴 레이즈', start: 8, type: 'i' },
-    rcurl:   { name: '리버스 컬', short: '리버스 컬', start: 12, type: 'i' },
-    row:     { name: '벤트오버 로우', short: '벤트오버 로우', start: 15, type: 'c' },
+    sumo:    { name: '덤벨 스모 스쿼트', short: '스모 스쿼트', start: 22, type: 'c' },
+    rdl:     { name: '루마니안 데드리프트', short: '루마니안 데드', start: 24, type: 'c' },
+    lateral: { name: '레터럴 레이즈', short: '레터럴 레이즈', start: 9, type: 'i' },
+    rcurl:   { name: '리버스 컬', short: '리버스 컬', start: 14, type: 'i' },
+    row:     { name: '벤트오버 로우', short: '벤트오버 로우', start: 16, type: 'c' },
     crunch:  { name: '크런치', short: '크런치', start: 3, type: 'f' },
-    rfly:    { name: '리버스 플라이', short: '리버스 플라이', start: 10, type: 'i' },
+    rfly:    { name: '리버스 플라이', short: '리버스 플라이', start: 11, type: 'i' },
     wrist:   { name: '리스트 롤러', short: '리스트 롤러', start: 5, type: 'f' },
-    curl:    { name: '바이셉 컬', short: '바이셉 컬', start: 8, type: 'i' },
+    curl:    { name: '바이셉 컬', short: '바이셉 컬', start: 9, type: 'i' },
     neck:    { name: '넥 컬', short: '넥 컬', bw: true },
     l2h:     { name: '로우 투 하이 플라이', short: '로우 투 하이', start: 4, type: 'i' }
   };
@@ -2511,9 +2511,9 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   });
   $('edit').addEventListener('close', () => { editing = null; disarmDel(); });
 
-  /* ---------- GitHub 자동 저장 (data 브랜치의 data.json) ---------- */
-  const GH = { owner: 'jogong5-bot', repo: 'Dumbell', branch: 'data', path: 'data.json' };
-  const TOKK = 'dumbbell-gh-token', SYNCK = 'dumbbell-gh-sync';
+  /* ---------- GitHub 자동 저장 (data 브랜치의 data2.json, v1은 data.json) ---------- */
+  const GH = { owner: 'jogong5-bot', repo: 'Dumbell', branch: 'data', path: 'data2.json' };
+  const TOKK = 'dumbbell-gh-token', SYNCK = 'dumbbell-gh-sync2';   /* v2: data2.json 동기화 상태는 v1과 따로 */
   const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
   const TDEF = ['ZWVaZ2ozS1BlTDVQQncyQW5qYzJ5', 'WGlFWWVaajBXYjQycWp4X29oZw==']; // 기본 GitHub 토큰(사용자 요청 12-06) — 없을 때만 자동으로 넣음
