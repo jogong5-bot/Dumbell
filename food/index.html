@@ -117,7 +117,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 #pB{background:var(--p)}#cB{background:var(--c)}#fB{background:var(--f)}
 .bar i.over{background:var(--red)!important}
 .pad{flex:none;width:var(--pad);height:var(--pad);padding:8px;border-radius:34px;background:var(--plate);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.k{border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;position:relative;transition:background .1s,transform .1s}
+.k{border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;position:relative;transition:background .1s,transform .1s}
 .k.arm{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .k.arm:active,.k.arm.pressed{background:#FDF0E8;color:var(--accTxt);transform:scale(.96)}
 .k.cor{color:var(--mute)}
@@ -232,7 +232,7 @@ dialog.sheet[open]{animation:up .22s ease-out}
   #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
   .bottom{padding-top:6px}
   :root{--pad:min(180px,50vw)}
-  .pad{padding:6px;gap:5px;border-radius:28px}.k{border-radius:18px}
+  .pad{padding:6px;gap:5px;border-radius:28px}.k{border-radius:22px}
 }
 /* 펼친 화면(듀오): 가로 = 왼쪽 숫자·그래프·영양 / 오른쪽 음식 목록, 패드는 오른쪽 아래. 세로 = 칼럼만 넓힘 */
 @media (min-width:600px) and (orientation:portrait){#app{max-width:720px}.ch.on{max-height:240px}}
