@@ -15,6 +15,7 @@
 ## 덤벨
 - 세트 1개 = `data.json` 1줄. 필드 뜻(ex·w·r·T·P·Pr·R·C·q·sk…)은 rules_detail. 추정10RM = w×(30+r)÷40.
 - 진짜 기록은 2026-11-23부터(`REAL_FROM`). 그 전 날짜는 가짜 → 앱이 예시로 바꾸고 GitHub에서 받을 때도 버림. 예시 데이터(sample)는 GitHub에 안 올림.
+- **지금 첫 화면 = 무거운 버전(v1, 12/23 사용자 "횟수 너무 많아 힘들어")**: 3세트·5~12회, localStorage `dumbbell-custom-v1`, GitHub `data.json`. 가벼운 v2는 `v2/index.html`에 보관(기록 `data2.json` 따로). 아래 줄은 v2 설명.
 - 12/20 v2 근비대(사용자): 기본 세트 복합·맨몸·초경량 4, 고립 5(`setsOf`), 횟수 8~15(RMIN·RMAX), 운동마다 처음 한 번 90% 재설정(`v2Pending`, data.v2). v1(3세트·5~12회)은 `v1/index.html`. v2 기록은 새로 시작(사용자): localStorage `dumbbell-custom-v2`, GitHub `data2.json`(동기화 `dumbbell-gh-sync2`), 시작 무게 = v1 마지막 추정10RM의 90%(EX.start). v1 기록은 `data.json` 그대로.
 - 진행: 13개 운동 무한 사이클(날짜 바뀌어도 이어서). 1세트 = 탑세트(진도 판단), 2세트부터 = 백오프(실제 결과×휴식 반영 피로 모델). 진도·목표 속도(`exRate`)·장비 한계(24kg `MAX_W`) 계산은 rules_detail.
 - 사용자 결정(12-12): 멈춤 추천·볼륨 경고는 퍼포먼스만 보고 휴식 길이는 안 봄.
