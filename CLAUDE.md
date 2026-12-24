@@ -7,15 +7,15 @@
 ## 공통
 - 둘 다 한 파일 앱(빌드 없음): 덤벨 루트 `index.html`, Fool `food/index.html`. 저장소 jogong5-bot/Dumbell(공개, 이 폴더 원격 이름 `dumbell`), `main`에 푸시하면 GitHub Pages로 바로 배포(`git push dumbell master:main`).
   - 덤벨 https://jogong5-bot.github.io/Dumbell/ · Fool https://jogong5-bot.github.io/Dumbell/food/
-- 기록은 `data` 브랜치(Pages 빌드를 일으키지 않게 main과 분리): 덤벨 `data.json`, Fool `food.json`. 같은 출처라 GitHub 토큰(`dumbbell-gh-token`)을 같이 씀.
-  - 분석할 때: `git fetch dumbell data && git show FETCH_HEAD:data.json`(Fool은 `food.json`).
+- 기록은 `data` 브랜치(Pages 빌드를 일으키지 않게 main과 분리): 덤벨 `data3.json`(12/24~, 그 전은 `data.json`·`data2.json`), Fool `food.json`. 같은 출처라 GitHub 토큰(`dumbbell-gh-token`)을 같이 씀.
+  - 분석할 때: `git fetch dumbell data && git show FETCH_HEAD:data3.json`(Fool은 `food.json`).
 - 효과음: 같은 Web Audio 합성(`SFX`), 설정 키 공유(`dumbbell-sound`, `dumbbell-sound-mix`).
 - 홈 화면 앱은 돌아올 때 파일을 다시 받아 바뀌었으면 새로고침(`checkUpdate`) — 글 쓰는 중·몸무게 모드·열린 창·공유 창이면 미룸.
 
 ## 덤벨
 - 세트 1개 = `data.json` 1줄. 필드 뜻(ex·w·r·T·P·Pr·R·C·q·sk…)은 rules_detail. 추정10RM = w×(30+r)÷40.
 - 진짜 기록은 2026-11-23부터(`REAL_FROM`). 그 전 날짜는 가짜 → 앱이 예시로 바꾸고 GitHub에서 받을 때도 버림. 예시 데이터(sample)는 GitHub에 안 올림.
-- **지금 첫 화면 = 중간 버전(12/23 사용자 [중간 버전으로 바꿔 줘]: 무거우면 관절, 횟수 많으면 피로)**: 3세트, 복합 6~10·고립 10~15(5kg 이하 8부터)·초경량 8~15(`loOf`·`hiOf`), 매 세트 2회 남기기, 운동마다 `MID_TS` 뒤 첫 세션은 마지막의 95%로 새 기준(`midPending`, 세트에 R·M 표시), 24kg로도 남으면 3초 내리기. 무거운 버전은 `v1/`(기록은 중간 버전과 같이 씀), localStorage `dumbbell-custom-v1`, GitHub `data.json`. 가벼운 v2는 `v2/index.html`에 보관(기록 `data2.json` 따로). 아래 줄은 v2 설명.
+- **지금 첫 화면 = 중간 버전(12/23 사용자 [중간 버전으로 바꿔 줘]: 무거우면 관절, 횟수 많으면 피로)**: 3세트, 복합 6~10·고립 10~15(5kg 이하 8부터)·초경량 8~15(`loOf`·`hiOf`), 매 세트 2회 남기기, 운동마다 `MID_TS` 뒤 첫 세션은 마지막의 95%로 새 기준(`midPending`, 세트에 R·M 표시), 24kg로도 남으면 3초 내리기. **12/24 기록 새로 시작(사용자)**: localStorage `dumbbell-custom-v3`, GitHub `data3.json`(동기화 `dumbbell-gh-sync3`), 시작 무게 = 마지막 실력의 95%(EX.start), `midPending`은 새 기록에선 안 걸림. 무거운 버전은 `v1/`(그 전 기록, `dumbbell-custom-v1`·`data.json`). 가벼운 v2는 `v2/index.html`에 보관(기록 `data2.json` 따로). 아래 줄은 v2 설명.
 - 12/20 v2 근비대(사용자): 기본 세트 복합·맨몸·초경량 4, 고립 5(`setsOf`), 횟수 8~15(RMIN·RMAX), 운동마다 처음 한 번 90% 재설정(`v2Pending`, data.v2). v1(3세트·5~12회)은 `v1/index.html`. v2 기록은 새로 시작(사용자): localStorage `dumbbell-custom-v2`, GitHub `data2.json`(동기화 `dumbbell-gh-sync2`), 시작 무게 = v1 마지막 추정10RM의 90%(EX.start). v1 기록은 `data.json` 그대로.
 - 진행: 13개 운동 무한 사이클(날짜 바뀌어도 이어서). 1세트 = 탑세트(진도 판단), 2세트부터 = 백오프(실제 결과×휴식 반영 피로 모델). 진도·목표 속도(`exRate`)·장비 한계(24kg `MAX_W`) 계산은 rules_detail.
 - 사용자 결정(12-12): 멈춤 추천·볼륨 경고는 퍼포먼스만 보고 휴식 길이는 안 봄.
