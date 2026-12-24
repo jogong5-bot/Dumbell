@@ -1,5 +1,5 @@
-# ✅ 완료 — 12/24 덤벨 기록 처음부터 다시(08daa55, 중간 버전 규칙은 그대로). 새 칸: localStorage `dumbbell-custom-v3`·GitHub `data3.json`
-- 다음 할 일: 없음. 예전 333세트는 data.json·`/v1/` 페이지에 그대로(사본 backup/1224/data.json, git 제외). 되돌리기: 08daa55만 git revert 뒤 푸시. 시작 무게(EX.start) = 마지막 실력의 95% 내림. 몸관리 알림(food_nudge.py)도 data3.json을 같이 셈.
+# ✅ 완료 — 12/25 덤벨 기록 0에서 다시 시작(완료 0 / 13, 첫 운동 프로그 펌프). 12/24 새 칸(localStorage `dumbbell-custom-v3`·GitHub `data3.json`)에서 기록을 비우고 시작 무게를 마지막 실력보다 살짝 가볍게 잡음(스모 스쿼트 23kg×10회, 로우 17kg×10회). 중간 버전 규칙·3세트 2회 남기기는 그대로
+- 다음 할 일: 없음. 처음 두 번은 2회 남을 때까지 하면 앱이 무게를 다시 맞춤. 띄운 버튼 [시작 무게 더 가볍게]·[운동 순서 바꿔줘]는 누르면 진행. 예전 333세트는 data.json·`/v1/` 페이지에 그대로(사본 backup/1224/data.json, git 제외). 되돌리기: 08daa55만 git revert 뒤 푸시. 몸관리 알림(food_nudge.py)도 data3.json을 같이 셈.
 
 # 끝난 것 — 12/24 덤벨 중간 버전 배포(3세트, 큰 운동 6~10회·작은 운동 10~15회·2회 남기기). 실제 기록으로 5세션 모의 시험 통과. 자세히는 CLAUDE.md 덤벨 절
 - 다음 할 일: 없음(사용자가 써 보고 말하면 `loOf`·`hiOf`·`MID_K` 숫자만 고침). 띄운 버튼 [데드 3초 안내 계속 띄워 줘]·[작은 운동 더 가볍게]는 누르면 진행. 되돌리기: 이 커밋만 git revert 뒤 푸시 → 무거운 버전.
@@ -25,7 +25,7 @@
 
 ## 주의
 - 12/12 사용자: 지난 운동 평가 창 문구는 그대로(카드만 새 문장). 반동 의심(+10% 넘게 튄 세트 `jump`)은 카드에서 맨 먼저 판정, 그 운동은 PR에서 뺌. 멈춤 추천은 퍼포먼스만(휴식 길이 반영 안 함).
-- 셰이더(WebGL)는 안 쓰기로 함(계산이 이미 가벼움).
+- 셰이더(WebGL)는 안 쓰기로 함(계산이 이연 안 함).
 - 두 앱 기본 키(12/06): `GDEF` Gemini·`TDEF` GitHub(없을 때만 자동). TDEF = 이 PC gh 로그인 토큰(모든 저장소 권한, 사용자가 위험 알고 선택). gh 로그아웃·재로그인하면 두 앱 백업이 멈춤 → 새 토큰으로 TDEF 교체.
 - Dumbell 저장소는 공개 → `backup/*/` 올리지 말 것. `review/ux2/shots`·`tmp`는 .gitignore.
 - 화면 시험: `python -m http.server 8765` + headless Edge(최소 폭 500 → 390 iframe). 배포 확인: `gh api repos/jogong5-bot/Dumbell/pages/builds/latest`
