@@ -180,7 +180,14 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .hdl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:2px;padding:0 4px}
 dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-height:90dvh;border-radius:20px 20px 0 0;background:#fff;color:var(--ink);overflow:auto}
 dialog.sheet::backdrop{background:rgba(0,0,0,.3)}
-dialog.sheet[open]{animation:up .22s ease-out}
+
+/* 팝업: 열림 .26s, 닫힘 .13s (style-library/scripts/popup_patch.py) */
+dialog.sheet{position:fixed;inset:0;z-index:99;opacity:0;transform:translateY(28px);pointer-events:none;transition:opacity .13s ease-in,transform .13s ease-in,display .13s allow-discrete,overlay .13s allow-discrete}
+dialog.sheet::backdrop{opacity:0;transition:opacity .13s ease-in,display .13s allow-discrete,overlay .13s allow-discrete}
+dialog.sheet[open]{opacity:1;transform:none;pointer-events:auto;transition:opacity .26s cubic-bezier(.2,.8,.2,1),transform .26s cubic-bezier(.2,.8,.2,1),display .26s allow-discrete,overlay .26s allow-discrete}
+dialog.sheet[open]::backdrop{opacity:1;transition:opacity .26s cubic-bezier(.2,.8,.2,1),display .26s allow-discrete,overlay .26s allow-discrete}
+@starting-style{dialog.sheet[open]{opacity:0;transform:translateY(28px)}dialog.sheet[open]::backdrop{opacity:0}}
+@media(prefers-reduced-motion:reduce){dialog.sheet,dialog.sheet::backdrop,dialog.sheet[open],dialog.sheet[open]::backdrop{transition:none}}
 @keyframes up{from{transform:translateY(40px)}to{transform:none}}
 .sh{padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .grab{width:36px;height:5px;border-radius:3px;background:var(--faint);margin:0 auto 12px}
