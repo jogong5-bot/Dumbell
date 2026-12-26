@@ -737,7 +737,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   /* 사용자 지정 순서. start = 10RM 무게(kg) — 12/24 새 시작: 마지막 1세트 추정10RM의 95%를 내림(2회 남기기), bw = 맨몸(무게 없이 시간만, tLo → tTop초. 목은 짧게). sec = 박자 한 번(초, 없으면 1), dirs = 한 세트에 이어서 하는 방향(시간은 방향마다) */
   const EX = {
     frog:    { name: '프로그 펌프', short: '프로그 펌프', bw: true, tLo: 40, tTop: 90 },
-    chintuck:{ name: '친턱', short: '친턱', bw: true, tLo: 30, tTop: 60, sec: 2, beat: ['턱 당기고', '풀고'] },
+    chintuck:{ name: '친턱', short: '친턱', bw: true, tLo: 30, tTop: 60, beat: ['턱 당기고', '풀고'] },
     sumo:    { name: '덤벨 스모 스쿼트', short: '스모 스쿼트', start: 23, type: 'c' },
     rdl:     { name: '루마니안 데드리프트', short: '루마니안 데드', start: 24, tempo: '3초에 걸쳐 내리기', type: 'c' },
     lateral: { name: '레터럴 레이즈', short: '레터럴 레이즈', start: 9, sr: 13, uni: true, type: 'i' },
@@ -747,7 +747,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     rfly:    { name: '리버스 플라이', short: '리버스 플라이', start: 11, sr: 12, uni: true, type: 'i' },
     wrist:   { name: '리스트 롤러', short: '리스트 롤러', start: 5, sr: 14, type: 'f' },
     curl:    { name: '바이셉 컬', short: '바이셉 컬', start: 9, sr: 13, uni: true, type: 'i' },
-    neck:    { name: '넥 컬', short: '넥 컬', bw: true, tLo: 20, tTop: 40, sec: 2, beat: ['들고', '내리고'], dirs: ['앞', '뒤', '왼쪽', '오른쪽'] },
+    neck:    { name: '넥 컬', short: '넥 컬', bw: true, tLo: 20, tTop: 40, beat: ['들고', '내리고'], dirs: ['앞', '뒤', '왼쪽', '오른쪽'] },
     l2h:     { name: '로우 투 하이 플라이', short: '로우 투 하이', start: 4, sr: 15, uni: true, type: 'i' }
   };
   /* L2 v2 기하 픽토그램 (48 격자, class="a" = 쓰는 근육) */
@@ -2157,7 +2157,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     }
     return 0;
   }
-  /* 박자(12/26 사용자 '너무 느려, 팍팍팍팍 느낌'): 1초에 한 번, 목 운동(친턱·넥 컬)만 2초에 한 번. 저장하는 r(4초 = 1회)은 무게 비교용이라 그대로 */
+  /* 박자(12/26 사용자 '너무 느려, 팍팍팍팍 느낌'): 모두 1초에 한 번(목도, 12/26 사용자 '목도 1초 박자로'). 느리게 할 운동은 EX.sec: 2 → beat 글이 보임. 저장하는 r(4초 = 1회)은 무게 비교용이라 그대로 */
   const beatOf = (ex) => EX[ex].sec || 1, preOf = (r) => (r.i && EX[r.ex].dirs ? 3000 : RUN_PRE);
   function runSound() {
     const a = actx; if (!a) return;
