@@ -321,6 +321,7 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 @keyframes moodin{0%{transform:translateY(10px);opacity:0}60%{transform:translateY(-2px);opacity:1}100%{transform:none}}
 @media (max-height:620px){.today{padding:7px 12px;margin-bottom:4px}.today span{display:none}}
 .hero>*{flex:none}
+.hero>.mood,.hero>.why{align-self:flex-start;max-width:100%}   /* 글자 옆 빈 데는 가운데 버튼 */
 /* 가운데 영역이 좁을 때(아이패드 세로 + 큰 추세 카드) 위아래가 잘려 겹쳐 보이지 않게:
    남으면 가운데, 넘치면 위부터 채움(자동 여백 = 안전한 가운데). 크기 맞추기는 fitNums() */
 .hero{justify-content:flex-start}
@@ -2548,6 +2549,21 @@ $('runS').textContent = pre ? (!run.i ? '준비하세요' : EX[run.ex].dirs ? '�
   pr.addEventListener('pointerup', swEnd);
   pr.addEventListener('pointercancel', swEnd);
   pr.addEventListener('click', (e) => { if (swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
+  /* 빈 데 아무 데나 톡 = 패드 가운데 버튼(12/26 사용자). 누를 수 있는 것·숫자·패드·왼쪽 목록은 빼고,
+     숫자 입력을 닫는 탭·휴식 메뉴를 닫는 탭·길게 누르기·방금 저장한 직후(2.5초)는 무시 */
+  let bt = null;
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target, a = document.activeElement;
+    bt = t.closest && !t.closest('button, a, input, label, dialog, [role="button"], [data-id], .pad, #nums *, #pageL, #rmenu, #toast') && !(a && a.tagName === 'INPUT') && $('rmenu').hidden && !document.querySelector('dialog[open]')
+      ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+  }, true);
+  document.addEventListener('click', (e) => {
+    const b = bt; bt = null;
+    if (!b || !e.detail || Date.now() - b.t > 500 || Math.hypot(e.clientX - b.x, e.clientY - b.y) > 10 || Date.now() - lastSaveAt < 2500) return;
+    const g = $('kGo'); if (g.disabled) return;
+    if (g.animate && !REDUCED()) g.animate([{ transform: 'scale(.88)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    lpFired = false; g.click();
+  });
 
   /* ---------- trend dialog (single column) ---------- */
   function openTrend() {
