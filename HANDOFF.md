@@ -1,5 +1,5 @@
-# ✅ 완료 — 12/28 덤벨 시간 재기: 누른 기록 1초 빼기(`RUN_TAP`) + 신기록은 3초 이상 늘어야. 시험 `node scripts/check_timer.js`
-- 다음 할 일: 없음. 바꾸기 전 기록엔 눌러 끝낸 세트가 없어 옛 기록과 어긋남 없음. 되돌리기: 이 커밋만 git revert 뒤 푸시.
+# ✅ 완료 — 12/28 덤벨 시간 재기: 누른 기록 1초 빼기(`RUN_TAP`) + 신기록 3초↑ + 앞 세트도 목표 넘겨 재기(`run.ov`) + 한 손 마지막 세트 양쪽 한계. 시험 `node scripts/check_timer.js`
+- 다음 할 일: 없음. 실제 아이폰에선 안 봄. 바꾸기 전 기록엔 눌러 끝낸 세트가 없어 옛 기록과 어긋남 없음. 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
 # ✅ 완료 — 12/28 덤벨 운동 결과 = 맹수 포스터 하나(결과 카드·덤벨 포스터·불꽃·내 사진 전부 없앰)
 - `drawBeast`, 그림 `python -I design/poster/beast.py`, 글꼴 `python design/poster/fonts.py`, 시험 `node design/poster/check.js`(`review/ux2/tmp/poster/out_*.png`, '점 비교'는 색 1단계 차이라 괜찮음). 동물은 결과마다 다름(`RES`·`kindOf`, CLAUDE.md), AI로 새로 그림(틱톡 화면은 작고 주인 미확인이라 안 씀). 평가는 그림 안(첫 문장)+창 아래. 오른쪽 위는 결과 한 단어만(`result.webp`), 요일은 'O운완'에만. 배포 확인됨. 다음 할 일: 없음. 실제 아이폰 공유는 안 봄. 띄운 버튼: [금운완 대신 금요일로] / [결과도 한글로](WIN→승리처럼, `beast.py` 글자 새로 깎기) / [둘 다].

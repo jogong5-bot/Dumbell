@@ -5,17 +5,23 @@ let chromium;for(const d of dirs)for(const n of ['playwright-core','playwright']
 const R=path.join(__dirname,'..'),O=path.join(R,'review/ux2/tmp/poster/'),D=JSON.parse(fs.readFileSync(O+'d.json','utf8'))
 const TY={'.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'}
 const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TY[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(0)
-// 가짜 시계로 스모 세 세트: 1세트 저절로 40초 · 2세트 38초에 누름 → 37 · 3세트(한계까지) 50.2초에 누름 → 49. 그 뒤 신기록 문턱(+2초 아님, +3초 맞음)
+// 가짜 시계로 세트를 돌려 저장된 [초,목표,r,한계,왼,오]를 봄. 그 뒤 신기록 문턱(+2초 아님, +3초 맞음)
 const ok=(n,a,b)=>{const y=JSON.stringify(a)===JSON.stringify(b);console.log(y?'통과':'실패',n,JSON.stringify(a),y?'':'기대 '+JSON.stringify(b));if(!y)process.exitCode=1}
 ;(async()=>{const b=await chromium.launch({channel:'chrome'}),base='http://127.0.0.1:'+sv.address().port+'/'
 const page=async(d,now,ended)=>{const c=await b.newContext({viewport:{width:382,height:660},locale:'ko-KR',timezoneId:'Asia/Seoul'}),p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(String(e)));await c.route('**/*',r=>{const u=r.request().url();u.startsWith(base)||u.startsWith('blob:')?r.continue():r.abort()})
  if(!ended)await p.clock.install({time:now});else await p.clock.setSystemTime(now)
  await p.addInitScript(([s,l])=>{if(!localStorage.getItem('dumbbell-custom-v3'))localStorage.setItem('dumbbell-custom-v3',s);if(l)localStorage.setItem('dumbbell-ended',l)},[JSON.stringify(d),ended?String(ended):'']);await p.goto(base);return{c,p,err}}
 const T0=Date.parse('2027-01-10T10:00:00+09:00')
-await Promise.all([(async()=>{const{c,p,err}=await page({...D,idx:2,sets:[],cyc:undefined,prevCyc:undefined},T0),go=ms=>p.clock.runFor(ms),sets=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dumbbell-custom-v3')).sets.map(s=>[s.ex,s.s,s.m||0]))
- await go(1500);const start=async()=>{await go(2000);await p.evaluate(()=>document.querySelector('#kGo').click())},tap=()=>p.evaluate(()=>document.querySelector('#runv').click())
- await start();await go(44000);await start();await go(41000);await tap();await go(2000);await start();await go(53200);const h=await p.locator('#runH').innerText();await tap();await go(1500)
- ok('저장된 초',await sets(),[['sumo',40,0],['sumo',37,0],['sumo',49,1]]);ok('오류',err,[]);await c.close()})(),
+// plan = 세트마다 [누르는 초 | null(안 누름)] 양손은 1개, 한 손은 왼쪽·오른쪽
+const flow=async(n,ex,plan,want)=>{const{c,p,err}=await page({...D,idx:['frog','chintuck','sumo','rdl','lateral'].indexOf(ex),sets:[],cyc:undefined,prevCyc:undefined},T0),go=ms=>p.clock.runFor(ms),tap=()=>p.evaluate(()=>document.querySelector('#runv').click())
+ await go(1500);for(const st of plan){await go(2000);await p.evaluate(()=>document.querySelector('#kGo').click());for(const[k,t]of st.entries()){if(t===null){await go(3000+76000);continue}
+   await go(3000+t*1000);if(n==='앞 세트'&&t===52){const w=await p.evaluate(()=>['#runN','#runS','#runH'].map(q=>document.querySelector(q).textContent).concat(document.querySelector('#runH').getBoundingClientRect().right<=innerWidth));ok('목표 넘긴 화면',w,['52','목표 채웠어요! 더 해도 돼요','끝나면 누르세요 · 안 누르면 40초로 저장',true]);await p.screenshot({path:O+'over.png'})}
+   if(await p.evaluate(()=>!document.querySelector('#runv').hidden))await tap();await go(100)}await go(1000)}
+ ok(n,await p.evaluate(()=>JSON.parse(localStorage.getItem('dumbbell-custom-v3')).sets.map(s=>[s.s,s.g,s.r,s.m||0,s.sl||0,s.sr||0])),want);ok('오류',err,[]);await c.close()}
+await Promise.all([
+ flow('앞 세트','sumo',[[52],[42],[50.2]],[[51,40,10,0,0,0],[40,40,10,0,0,0],[49,40,12,1,0,0]]),
+ flow('안 누름·일찍 누름','sumo',[[null],[37]],[[40,40,10,0,0,0],[36,40,9,0,0,0]]),
+ flow('한 손','lateral',[[55,54.2],[41,40.2],[50,57]],[[54,40,10,0,54,54],[40,40,10,0,40,40],[49,40,12,1,49,56]]),
  ...[[44,false],[45,false],[46,true],[47,true]].map(async([last,want])=>{const S=[];[[1,43],[3,42],[5,last]].forEach(([d,m])=>[40,40,m].forEach((s,i)=>S.push({id:'t'+d+i,ex:'sumo',date:'2027-01-0'+d,ts:Date.parse('2027-01-0'+d+'T10:00:00+09:00')+i*120000,w:20,r:10,s,g:40,...(i===2?{m:1}:{})})))
  const l=S[8].ts,{c,p,err}=await page({...D,sets:S},l+60000,l);await p.waitForTimeout(500);await p.click('#endBtn');await p.waitForSelector('#shareShot img');ok('최고 43초 뒤 '+last+'초 신기록?',/최고 기록/.test(await p.locator('#shareSay').innerText()),want);ok('오류',err,[]);await c.close()})])
 await b.close();sv.close()})().catch(e=>{console.error(e);process.exit(1)})
