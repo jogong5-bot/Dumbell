@@ -747,8 +747,8 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   const EX = {
     frog:    { name: '프로그 펌프', short: '프로그 펌프', bw: true, tLo: 40, tTop: 90 },
     chintuck:{ name: '친턱', short: '친턱', bw: true, safe: true, tLo: 30, tTop: 60, beat: ['턱 당기고', '풀고'] },
-    sumo:    { name: '덤벨 스모 스쿼트', short: '스모 스쿼트', start: 23, tw: 18, type: 'c', time: true, sec: 4, beat: ['천천히 앉고', '일어나고'] },
-    rdl:     { name: '루마니안 데드리프트', short: '루마니안 데드', start: 24, tw: 24, type: 'c', time: true, sec: 4, beat: ['천천히 내리고', '올라오고'] },
+    sumo:    { name: '덤벨 스모 스쿼트', short: '스모 스쿼트', start: 23, tw: 20, type: 'c', time: true, sec: 3, beat: ['앉고', '일어나고'] },
+    rdl:     { name: '루마니안 데드리프트', short: '루마니안 데드', start: 24, tw: 24, type: 'c', time: true, sec: 3, beat: ['내리고', '올라오고'] },
     lateral: { name: '레터럴 레이즈', short: '레터럴 레이즈', start: 9, sr: 13, uni: true, type: 'i' },
     rcurl:   { name: '리버스 컬', short: '리버스 컬', start: 14, uni: true, type: 'i' },
     row:     { name: '벤트오버 로우', short: '벤트오버 로우', start: 17, uni: true, type: 'c' },
@@ -973,7 +973,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     if (!ss.length) {
       /* 시작 무게: 천천히 40초 × 3세트라 지난번 2세트 무게(없으면 1세트보다 1kg 가볍게) */
       const f = old && old.sets[0], b = old && old.sets[1], w = bw ? 0 : EX[ex].tw && !(f && f.s > 0) ? EX[ex].tw : f ? (b ? Math.min(f.w, b.w) : f.w > 5 ? f.w - 1 : f.w) : (EX[ex].start > 5 ? EX[ex].start - 1 : EX[ex].start);
-      return mk(w, LO, 'same', LO + '초 버티기', '펌핑 모드 첫날', (bw ? LO + '초부터 시작해요' : EX[ex].sec ? '한 번에 ' + EX[ex].sec + '초로 천천히' : '조금 가볍게 시작해요') + ' · 힘이 빠지면 화면을 누르세요');
+      return mk(w, LO, 'same', LO + '초 버티기', '펌핑 모드 첫날', (bw ? LO + '초부터 시작해요' : EX[ex].sec ? '한 번에 ' + EX[ex].sec + '초 박자로' : '조금 가볍게 시작해요') + ' · 힘이 빠지면 화면을 누르세요');
     }
     const l = ss[0].sets[0], e = ss[0].sets[ss[0].sets.length - 1], hrs = (now - e.ts) / 36e5, g = l.g || LO, l2 = ss[1] && ss[1].sets[0];
     const ex2 = { prev: { date: ss[0].date, w: l.w, r: l.r, s: l.s, all: ss[0].sets, end: e.ts, start: l.ts }, ago: agoTxt(hrs), hrs, last: '지난 세션: ' + ss[0].sets.map((q) => ws(q)).join(' · ') };
