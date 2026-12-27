@@ -31,11 +31,11 @@ await Promise.all(Object.entries(cases).map(async([n,f])=>{
   await p.click('#picDel');await p.waitForTimeout(900);const B2=await save('운동 포스터');fs.writeFileSync(O+n+'_back.png',B2);console.log('되돌림',B.equals(B2)||'점 비교 필요',await p.locator('#picAdd').innerText())
   await p.setInputFiles('#picFile',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('no')});await p.waitForTimeout(400);console.log('깨진 사진 →',await p.locator('#toast').innerText().catch(()=>'?'),await p.locator('#shareShot img').count())}
  await p.click('[data-kind=fire]');const F=await save('불꽃 포스터');fs.writeFileSync(O+n+'_fire.png',F);if(n==='d27'){await p.waitForTimeout(300);await p.screenshot({path:O+'dlg_fire.png'})}
- await p.click('[data-kind=card]');await p.click('[data-kind=fire]');console.log(n,'불꽃: 다시 열어도 같음',F.equals(await save('불꽃 포스터')),'사진 단추 숨김',!(await p.locator('#posterPic').isVisible()),await p.locator('#shareSave').getAttribute('download'))
+ await p.click('[data-kind=card]');await p.click('[data-kind=fire]');const F2=await save('불꽃 포스터');fs.writeFileSync(O+n+'_fire2.png',F2);console.log(n,'불꽃: 다시 열어도 같음',F.equals(F2)||'점 비교 필요(_fire·_fire2)','사진 단추 숨김',!(await p.locator('#posterPic').isVisible()),await p.locator('#shareSave').getAttribute('download'))
  await p.click('[data-kind=poster]');await save('운동 포스터')
  const over=await p.evaluate(()=>{const d=document.querySelector('#shareDlg');return[d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]})
  await p.click('[data-kind=card]');const A2=await save('운동 결과 카드')
- for(let i=0;i<3;i++){await p.click('[data-kind=poster]');await p.click('[data-kind=card]')}await p.click('[data-kind=poster]');await p.waitForTimeout(1200)
+ for(let i=0;i<3;i++){await p.click('[data-kind=poster]');await p.click('[data-kind=card]')}await p.click('[data-kind=poster]');await save('운동 포스터');await p.waitForTimeout(1200)
  if(!A.equals(A2)){fs.writeFileSync(O+n+'_a.png',A);fs.writeFileSync(O+n+'_b.png',A2)}
  console.log(n,day.length+'세트','카드 그대로',A.equals(A2),'넘침',over,'빨리 누름 사진 수',await p.locator('#shareShot img').count(),await p.locator('#shareSave').getAttribute('download'),'오류',err)
  await c.close()}));
