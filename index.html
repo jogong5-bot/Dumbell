@@ -3909,19 +3909,41 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     return { sec, bySec, num: comma(bySec ? sec : d.vol || d.sets), what: bySec ? ['버틴 시간', '초'] : d.vol ? ['총 볼륨', 'kg'] : ['세트', '개'] };
   }
   /* 불꽃 포스터(12/28 사용자 '1 17 섞는건 어때' → '이대로 만들어'): 스타일 사전 17번 뼈대(거친 흑백·잘린 덤벨·까만 큰 숫자·종이 칸) + 1번 번지는 색.
-     큰 글자는 요일+운완(12/28 사용자 '수요일이면 수운완 목이면 목운완'), 아래 칸은 지난번 나와 대결(가장 무거운 세트 대신). 번짐 크기 = 그날 숫자 ÷ 전체 기록에서 제일 컸던 날(그날까지만 보면 첫날이 늘 최대가 됨). 덤벨은 끝까지 흑백 */
-  const FIRE = [[-10, 212, 210, 204], [0, 212, 210, 204], [90, 240, 176, 118], [190, 250, 112, 32], [310, 226, 38, 8], [430, 120, 12, 6], [540, 22, 10, 8], [3000, 12, 9, 8]];
+     큰 글자는 요일+운완(12/28 사용자 '수요일이면 수운완 목이면 목운완'), 맨 위는 오늘의 한 줄, 아래 칸은 지난번 나와 대결. 번짐 크기 = 그날 숫자 ÷ 전체 기록에서 제일 컸던 날(그날까지만 보면 첫날이 늘 최대가 됨). 덤벨은 끝까지 흑백 */
+  /* 불꽃 색 = 결과(12/28 사용자 '①+② 둘 다'): 이김 빨강 · 비김(비교할 게 없는 날도) 노랑 · 짐 파랑 */
+  const FIRE = { win: [[240, 176, 118], [250, 112, 32], [226, 38, 8], [120, 12, 6]], draw: [[242, 218, 140], [250, 196, 36], [232, 140, 8], [116, 62, 6]], lose: [[176, 200, 228], [96, 158, 255], [40, 88, 240], [12, 26, 104]] };
+  /* 지난번 나와 대결: 운동마다 지난번 기록과 비교. g = 이김 1 · 비김 0 · 짐 -1 */
+  function fireVs(d) {
+    const sg = (v) => (v < 0 ? '−' : '+') + Math.abs(Math.round(v)) + '%';
+    /* 횟수로 하던 걸 시간으로 바꾼 날은 견줄 수 없음(시간 세트의 r 은 이름뿐인 값이라 가짜 패배가 됨) */
+    const same = (r) => { const q = r.top ? data.sets.filter((s) => s.ex === r.e && s.ts < r.xs[0].ts && skey(s) !== skey(r.top) && !!s.sample === !!r.top.sample).sort((x, y) => x.ts - y.ts) : [], z = q[q.length - 1], p = z && q.find((s) => skey(s) === skey(z)); return !p || (p.s > 0) === (r.top.s > 0); };
+    const vs = d.rows.map((r) => (r.hold ? (r.hold.kind === 'first' ? null : { e: r.e, g: r.hold.good, p: r.hold.pct, t: holdTxt(r.hold) }) : typeof r.chg === 'number' && same(r) ? { e: r.e, g: r.chg > 0.5 ? 1 : r.chg < -0.5 ? -1 : 0, p: r.chg, t: sg(r.chg) } : null)).filter(Boolean);
+    const w = vs.filter((x) => x.g > 0).sort((a, b) => b.p - a.p), l = vs.filter((x) => x.g < 0).sort((a, b) => a.p - b.p);
+    return { n: vs.length, w, l, dr: vs.length - w.length - l.length, res: w.length > l.length ? 'win' : l.length > w.length ? 'lose' : 'draw' };
+  }
+  /* 오늘의 한 줄: 그날 제일 얘기될 일 하나. 드문 일 먼저(오랜만 → 신기록 → 제일 많이 한 날 → 연속 고비 → 대결 결과) */
+  function fireLine(d, v, all) {
+    const day = d.b[0].date, no = (x) => Math.round(Date.parse(x + 'T00:00:00Z') / 864e5), old = all.filter((b) => b[0].ts < d.t0), ds = new Set(old.flatMap((b) => b.map((s) => no(s.date)))), t = no(day);
+    if (!old.length) return '새로 시작한 첫날';
+    const gap = t - Math.max(...ds); if (gap >= 4) return gap + '일 만에 돌아옴';
+    const pr = d.rows.filter((r) => r.pr).sort((a, b) => (b.chg || 0) - (a.chg || 0)); if (pr.length) return EX[pr[0].e].short + ' 신기록' + (pr.length > 1 ? ' 외 ' + (pr.length - 1) + '개' : '');
+    if (old.length >= 3 && d.sets > Math.max(...old.map((b) => b.length))) return '제일 많이 한 날, ' + d.sets + '세트';
+    let n = 1; while (ds.has(t - n)) n++; if (!ds.has(t) && ([3, 5, 7].includes(n) || (n >= 10 && n % 10 === 0))) return n + '일 연속';
+    if (!v.n) return '새 기준 세운 날';
+    return v.res === 'win' ? (v.n >= 3 && !v.l.length && !v.dr ? '지난번 나를 완파' : '지난번 나를 이김') : v.res === 'lose' ? '지난번 나한테 짐' : '지난번 나와 비김';
+  }
   function drawFire(d, dumb) {
     const W = 1080, H = 1350, M = 48, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d', { willReadFrequently: true }), INK = '#0E0C0B', PAPER = '#D4D2CC', DIM = 'rgba(14,12,11,.72)', d0 = new Date(d.t0), d1 = new Date(d.t1), hm = (x) => x.getHours() + ':' + pad2(x.getMinutes());
     const PF = 'PosterEn,PosterKo,' + CF, T = (t, x, y, px, wt, col, al) => { c.font = (wt || 500) + ' ' + px + 'px ' + PF; c.fillStyle = col || INK; c.textAlign = al || 'left'; c.fillText(t, x, y); return c.measureText(t).width; };
     const { bySec, num, what } = posterNum(d), val = bySec ? secOf : d.vol ? volOf : (b) => b.length;
-    const all = d.b[0].sample ? blkOf(data.sets.filter((s) => s.sample)) : blocks(), mine = val(d.b), top = Math.max(mine, ...all.map(val)), k = top > 0 ? mine / top : 1, R = 640 + 440 * k;
+    const all = d.b[0].sample ? blkOf(data.sets.filter((s) => s.sample)) : blocks(), mine = val(d.b), top = Math.max(mine, ...all.map(val)), k = top > 0 ? mine / top : 1, R = 640 + 440 * k, v = fireVs(d), A = FIRE[v.res],
+      ST = [[-10, 212, 210, 204], [0, 212, 210, 204], [90, ...A[0]], [190, ...A[1]], [310, ...A[2]], [430, ...A[3]], [540, 18, 11, 10], [3000, 11, 9, 9]];
     /* 번짐: 절반 크기로 계산해 키움 */
     { const w = W / 2, h = H / 2, s = document.createElement('canvas'); s.width = w; s.height = h; const x = s.getContext('2d'), im = x.createImageData(w, h), a = im.data;
       for (let j = 0, i = 0; j < h; j++) for (let q = 0; q < w; q++, i += 4) {
-        const e = R - Math.hypot(q * 2 - 620, (j * 2 - 1200) * 0.95); let n = 1; while (n < FIRE.length - 1 && e > FIRE[n][0]) n++;
-        const p = FIRE[n - 1], z = FIRE[n], f = Math.min(1, Math.max(0, (e - p[0]) / (z[0] - p[0]))); for (let m = 1; m < 4; m++) a[i + m - 1] = p[m] + (z[m] - p[m]) * f; a[i + 3] = 255;
+        const e = R - Math.hypot(q * 2 - 620, (j * 2 - 1200) * 0.95); let n = 1; while (n < ST.length - 1 && e > ST[n][0]) n++;
+        const p = ST[n - 1], z = ST[n], f = Math.min(1, Math.max(0, (e - p[0]) / (z[0] - p[0]))); for (let m = 1; m < 4; m++) a[i + m - 1] = p[m] + (z[m] - p[m]) * f; a[i + 3] = 255;
       }
       x.putImageData(im, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(s, 0, 0, W, H); }
     /* 까만 큰 글자: 좌우 꽉, 아래 끝만 덤벨 뒤로 */
@@ -3930,7 +3952,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       c.save(); c.translate(M + mt.actualBoundingBoxLeft * kx, 516 - mt.actualBoundingBoxDescent * ky); c.scale(kx, ky); c.fillStyle = INK; c.fillText(big, 0, 0); c.restore(); }
     c.drawImage(dumb, 0, 0, W, H);
     /* 오른쪽 아래 종이 칸 */
-    const BX = 660, BY = 1128; c.fillStyle = PAPER; c.fillRect(BX, BY, W - BX, H - BY);
+    const BX = 660, BY = 1092; c.fillStyle = PAPER; c.fillRect(BX, BY, W - BX, H - BY);
     /* 알갱이: 배경·숫자·덤벨·종이에 똑같이. 늘 같은 무늬(다시 열어도 그림이 안 바뀜) */
     { let sd = 7; const rnd = () => (sd = (sd * 48271) % 2147483647) / 2147483647 - 0.5, w = 432, h = 540, s = document.createElement('canvas'), g = document.createElement('canvas'); s.width = w; s.height = h; g.width = W; g.height = H;
       const x = s.getContext('2d'), n = x.createImageData(w, h); for (let i = 0; i < n.data.length; i += 4) { n.data[i] = 128 + rnd() * 250; n.data[i + 3] = 255; } x.putImageData(n, 0, 0);
@@ -3938,14 +3960,12 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       for (let i = 0; i < a.length; i += 4) { const t = ((G[i] - 128) / 128 * 0.26 + rnd() * 0.13) * (0.95 - a[i + 1] / 255 * 0.55), f = 0.98 + t, l = 6 + t * 26; a[i] = a[i] * f + l; a[i + 1] = a[i + 1] * f + l; a[i + 2] = a[i + 2] * f + l; }
       c.putImageData(im, 0, 0); }
     /* 작은 글자는 알갱이 위에 또렷하게 */
-    T(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()), M, 82, 34, 700); T(d.t1 - d.t0 > 60e3 ? hm(d0) + ' – ' + hm(d1) : hm(d0), W - M, 82, 34, 500, INK, 'right');
-    /* 지난번 나와 대결: 운동마다 지난번 기록과 비교해 승·무·패. 비교할 게 없거나 이긴 게 없는 날은 세트 수(자랑용이라. 냉정한 평가는 결과 카드에) */
-    const vs = d.rows.map((r) => (r.hold ? (r.hold.kind === 'first' ? null : { r, g: r.hold.good, p: r.hold.pct, t: holdTxt(r.hold) }) : typeof r.chg === 'number' ? { r, g: r.chg > 0.5 ? 1 : r.chg < -0.5 ? -1 : 0, p: r.chg, t: '+' + Math.round(r.chg) + '%' } : null)).filter(Boolean);
-    const nW = vs.filter((x) => x.g > 0).length, nL = vs.filter((x) => x.g < 0).length, nD = vs.length - nW - nL, best = vs.filter((x) => x.g > 0).sort((a, b) => b.p - a.p)[0];
-    const X = BX + 28, E = W - M, y = BY + 48; T('운동 ' + d.rows.length + (nW ? ' · 세트 ' + d.sets : ''), X, y, 21, 700); if (d.vol || bySec) T(what[0] + ' ' + num + what[1], E, y, 21, 500, INK, 'right');
-    c.fillStyle = INK; c.fillRect(X, y + 20, E - X, 3);
-    T(nW ? '지난번 나와 대결' : '오늘 한 세트', X, y + 56, 19, 500, DIM); if (best) T(EX[best.r.e].short + ' ' + best.t, E, y + 56, 19, 500, INK, 'right');
-    { const t = nW ? [nW + '승', nD && nD + '무', nL && nL + '패'].filter(Boolean).join(' ') : d.sets + '세트'; c.font = '72px PosterBig, sans-serif'; c.fillStyle = INK; c.textAlign = 'left'; const m = c.measureText(t); c.fillText(t, X + m.actualBoundingBoxLeft, y + 138); }
+    { const t = fireLine(d, v, all); let q = 80; c.textAlign = 'left'; c.fillStyle = INK; const mw = () => { c.font = q + 'px PosterBig, PosterKo, sans-serif'; return c.measureText(t); }; while (mw().width > W - 2 * M && q > 40) q -= 2; c.fillText(t, M + mw().actualBoundingBoxLeft, 116); }
+    const X = BX + 28, E = W - M, y = BY + 46; T(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()), X, y, 21, 700); T(d.t1 - d.t0 > 60e3 ? hm(d0) + ' – ' + hm(d1) : hm(d0), E, y, 21, 500, INK, 'right');
+    c.fillStyle = INK; c.fillRect(X, y + 18, E - X, 3);
+    const hi = v.res === 'lose' ? v.l[0] : v.w[0]; T(v.n ? '지난번 나와 대결' : '오늘 한 세트', X, y + 54, 19, 500, DIM); if (hi) T(EX[hi.e].short + ' ' + hi.t, E, y + 54, 19, 500, INK, 'right');
+    { const t = v.n ? [v.w.length && v.w.length + '승', v.dr && v.dr + '무', v.l.length && v.l.length + '패'].filter(Boolean).join(' ') : d.sets + '세트'; c.font = '68px PosterBig, sans-serif'; c.fillStyle = INK; c.textAlign = 'left'; const m = c.measureText(t); c.fillText(t, X + m.actualBoundingBoxLeft, y + 128); }
+    T('운동 ' + d.rows.length + (v.n ? ' · 세트 ' + d.sets : ''), X, y + 166, 19, 500); if (d.vol || bySec) T(what[0] + ' ' + num + what[1], E, y + 166, 19, 500, INK, 'right');
     c.textAlign = 'left'; return cv;
   }
   function drawPoster(d, bg0, fg0, my) {

@@ -7,7 +7,11 @@ const TY={'.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.webp':'image/
 const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TY[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(0)
 // small: 27일 앞 5세트만 다음 날에 한 척 = 살살 한 날(불꽃이 작아야 함)
 D.sets.push(...D.sets.filter(s=>s.date==='2026-12-27').slice(0,5).map(s=>({...s,ts:s.ts+864e5,date:'2026-12-28'})))
-const cases={small:s=>s.date==='2026-12-28',d27:s=>s.date==='2026-12-27',d26:s=>s.date==='2026-12-26',d24:s=>s.date==='2026-12-24',one:s=>s.date==='2026-12-24'&&s===D.sets.find(x=>x.date==='2026-12-24')}
+// gap: 여드레 쉬고 온 날
+D.sets.push(...D.sets.filter(s=>s.date==='2026-12-28').map(s=>({...s,ts:s.ts+8*864e5,date:'2027-01-05'})))
+// lose: 하체를 4kg 가볍게 한 날(파랑이어야 함)
+D.sets.push(...D.sets.filter(s=>s.date==='2026-12-27'&&(s.ex==='sumo'||s.ex==='rdl')).map(s=>({...s,w:s.w-4,ts:s.ts+10*864e5,date:'2027-01-06'})))
+const cases={lose:s=>s.date==='2027-01-06',gap:s=>s.date==='2027-01-05',small:s=>s.date==='2026-12-28',d25:s=>s.date==='2026-12-25',d27:s=>s.date==='2026-12-27',d26:s=>s.date==='2026-12-26',d24:s=>s.date==='2026-12-24',one:s=>s.date==='2026-12-24'&&s===D.sets.find(x=>x.date==='2026-12-24')}
 ;(async()=>{const b=await chromium.launch({channel:'chrome'}),base='http://127.0.0.1:'+sv.address().port+'/'
 await Promise.all(Object.entries(cases).map(async([n,f])=>{
  const day=D.sets.filter(f),last=day[day.length-1].ts,sets=n==='one'?day:D.sets.filter(s=>s.ts<=last)

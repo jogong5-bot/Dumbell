@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 H = Path(__file__).resolve().parent; R = H.parent.parent; BIG = sys.argv[1:] == ["big"]; ko, en = ("", "") if BIG else sys.argv[1:3]
 if BIG:
     out = R / "poster/big.woff2"
-    subprocess.run([sys.executable, "-m", "fontTools.subset", str(H / "fonts/Paperlogy-9Black.ttf"), "--text=월화수목금토일운완승무패세트0123456789 ", "--flavor=woff2", "--output-file=" + str(out)], check=True)
+    subprocess.run([sys.executable, "-m", "fontTools.subset", str(H / "fonts/Paperlogy-9Black.ttf"), "--text=" + "".join(sorted(set(re.findall(r"[가-힣]", (R / "index.html").read_text(encoding="utf-8"))))) + "0123456789 ,+%−", "--flavor=woff2", "--output-file=" + str(out)], check=True)
     with TTFont(out) as f:
         for i in (1, 3, 4, 6, 16): f["name"].removeNames(nameID=i)
         for i in (1, 4, 6): f["name"].setName("PosterBig", i, 3, 1, 0x409)
