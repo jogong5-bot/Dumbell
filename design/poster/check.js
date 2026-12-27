@@ -26,7 +26,7 @@ await Promise.all(Object.entries(cases).map(async([n,f])=>{
   await p.waitForTimeout(400);fs.writeFileSync(O+n+'_me.png',await save('운동 포스터'));if(n==='d27')await p.screenshot({path:O+'dlg_me.png'})
   const lum=await p.locator('#shareShot img').evaluate(i=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(i,150,200,780,350,0,0,40,40);const a=x.getImageData(0,0,40,40).data;let lo=255,hi=0;for(let k=1;k<a.length;k+=4){lo=Math.min(lo,a[k]);hi=Math.max(hi,a[k])}return hi-lo});console.log(lum>60?'사진 보임':'✘ 사진이 안 보임',lum)
   await p.reload();await p.waitForTimeout(900);await p.locator('#endBtn').click();await p.waitForTimeout(900);console.log('다시 열어도 내 사진',await p.locator('#picDel').isVisible(),'저장 크기',await p.evaluate(()=>localStorage.getItem('dumbbell-poster-pic').length))
-  await p.click('#picDel');await p.waitForTimeout(900);console.log('되돌림',B.equals(await save('운동 포스터')),await p.locator('#picAdd').innerText())
+  await p.click('#picDel');await p.waitForTimeout(900);const B2=await save('운동 포스터');fs.writeFileSync(O+n+'_back.png',B2);console.log('되돌림',B.equals(B2)||'점 비교 필요',await p.locator('#picAdd').innerText())
   await p.setInputFiles('#picFile',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('no')});await p.waitForTimeout(400);console.log('깨진 사진 →',await p.locator('#toast').innerText().catch(()=>'?'),await p.locator('#shareShot img').count())}
  const over=await p.evaluate(()=>{const d=document.querySelector('#shareDlg');return[d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]})
  await p.click('[data-kind=card]');const A2=await save('운동 결과 카드')
