@@ -39,13 +39,16 @@ def word(t,w,h=236,CW=552,CH=240):
 def alpha(a,rgb=0):
     z=np.zeros(a.shape+(4,),'uint8');z[...,:3]=rgb;z[...,3]=(a*255).round();return Image.fromarray(z)
 alpha(np.concatenate([word(t,BOX.get(t,474)) for t in WORDS]),(15,14,13)).save(O/'words.webp',quality=80,method=6)
-im=Image.open(A/'panther.webp').convert('RGB').resize((W,HH),Image.LANCZOS);l=np.asarray(im.convert('L'),'float32')
-m=np.zeros((HH+2,W+2),'uint8')      # 밋밋한 밝은 배경을 구석에서부터 번져 지움. 이빨은 밝아도 안쪽이라 남음
-for q in((W-5,5),(5+260,HH-3)):cv2.floodFill(np.asarray(im).copy(),m,q,0,(9,)*3,(9,)*3,4|(255<<8)|cv2.FLOODFILL_MASK_ONLY|cv2.FLOODFILL_FIXED_RANGE)
-bg=cv2.morphologyEx(m[1:-1,1:-1],cv2.MORPH_CLOSE,np.ones((3,3),'uint8'));near=cv2.dilate(bg,np.ones((7,7),'uint8'));a=np.where(near>0,np.clip((224-l)/70,0,1),1.);a[bg>0]=0;a=cv2.GaussianBlur(a.astype('float32'),(0,0),.6)
-l=l/255;l=l+.7*(l-cv2.GaussianBlur(l,(0,0),1.8));g=np.clip((l-.07)/.62,0,1)**.82
-Image.fromarray(np.dstack([g[...,None]*np.array([244,241,238.])+(1-g[...,None])*8,a*255]).round().astype('uint8')).save(O/'beast.webp',quality=84,method=6)
-b=Image.open(A/'fur.webp').convert('L').crop((60,40,968,441)).resize((444,196),Image.LANCZOS)
-l=np.clip((np.asarray(b,'float32')/255-.2)/.5,.06,1)
-Image.fromarray((l*255).round().astype('uint8')).convert('RGB').save(O/'fur.webp',quality=82,method=6)
+def animal(src,out,fsrc,fout):
+    im=Image.open(A/src).convert('RGB').resize((W,HH),Image.LANCZOS);l=np.asarray(im.convert('L'),'float32')
+    m=np.zeros((HH+2,W+2),'uint8')      # 밋밋한 밝은 배경을 구석에서부터 번져 지움. 이빨은 밝아도 안쪽이라 남음
+    for q in((W-5,5),(5+260,HH-3)):
+        if l[q[1],q[0]]>215:cv2.floodFill(np.asarray(im).copy(),m,q,0,(9,)*3,(9,)*3,4|(255<<8)|cv2.FLOODFILL_MASK_ONLY|cv2.FLOODFILL_FIXED_RANGE)
+    bg=cv2.morphologyEx(m[1:-1,1:-1],cv2.MORPH_CLOSE,np.ones((3,3),'uint8'));near=cv2.dilate(bg,np.ones((7,7),'uint8'));a=np.where(near>0,np.clip((224-l)/70,0,1),1.);a[bg>0]=0;a=cv2.GaussianBlur(a.astype('float32'),(0,0),.6)
+    l=l/255;l=l+.7*(l-cv2.GaussianBlur(l,(0,0),1.8));g=np.clip((l-.07)/.62,0,1)**.82
+    Image.fromarray(np.dstack([g[...,None]*np.array([244,241,238.])+(1-g[...,None])*8,a*255]).round().astype('uint8')).save(O/out,quality=84,method=6)
+    b=Image.open(A/fsrc).convert('L').crop((60,40,968,441)).resize((444,196),Image.LANCZOS)
+    l=np.clip((np.asarray(b,'float32')/255-.2)/.5,.06,1)
+    Image.fromarray((l*255).round().astype('uint8')).convert('RGB').save(O/fout,quality=82,method=6)
+animal('panther.webp','beast.webp','fur.webp','fur.webp');animal('wolf.webp','wolf.webp','wolf_fur.webp','wolf_fur.webp')   # 진 날은 늑대
 print([(p.name,p.stat().st_size) for p in sorted(O.iterdir())])

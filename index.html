@@ -3637,13 +3637,14 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   }
   const secOf = (b) => b.reduce((a, s) => a + (s.s > 0 ? s.s : 0), 0);
   const RES = { win: ['#C4EC0C', 7, 504], draw: ['#FFC414', 8, 544], lose: ['#3C7EFF', 9, 534], done: ['#FF7A1E', 10, 544] };   /* 색 · words.webp 몇째 줄 */
-  let beastKit = null;
-  function loadBeast() {
-    if (beastKit) return beastKit;
+  /* 진 날(lose)만 이를 악문 늑대, 나머지는 표범(12/28 사용자 '둘 다') */
+  const beastKit = {};
+  function loadBeast(k) {
+    if (beastKit[k]) return beastKit[k];
     const pic = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = 'poster/' + n + '.webp'; });
-    beastKit = Promise.all([pic('beast'), pic('fur'), pic('words'), ...[['PosterBig', 'big', '400'], ['PosterKo', 'ko-700', '700'], ['PosterEn', 'en-700', '700']].map((f) => new FontFace(f[0], 'url(poster/' + f[1] + '.woff2)', { weight: f[2] }).load().then((x) => { document.fonts.add(x); }))]);
-    beastKit.catch(() => { beastKit = null; });
-    return beastKit;
+    beastKit[k] = Promise.all([pic(k ? 'wolf' : 'beast'), pic(k ? 'wolf_fur' : 'fur'), pic('words'), ...[['PosterBig', 'big', '400'], ['PosterKo', 'ko-700', '700'], ['PosterEn', 'en-700', '700']].map((f) => new FontFace(f[0], 'url(poster/' + f[1] + '.woff2)', { weight: f[2] }).load().then((x) => { document.fonts.add(x); }))]);
+    beastKit[k].catch(() => { delete beastKit[k]; });
+    return beastKit[k];
   }
   function drawBeast(d, [beast, fur, words]) {
     const W = 1080, H = 1350, SX = 444, Y2 = 670, Y3 = 866, Y4 = 1246, INK = '#0F0E0D', PAPER = '#E2DBD0', cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -3672,6 +3673,12 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     const sec = secOf(d.b), bySec = sec > 0 && (d.b.filter((s) => s.s > 0).length * 2 >= d.b.length || !d.vol);   /* 시간으로 한 세트가 절반은 돼야 버틴 초가 그날을 대표 */
     [[P, String(d.sets), '세트'], bySec ? [SX + P, comma(sec), '초'] : d.vol ? [SX + P, comma(d.vol), 'kg'] : [SX + P, String(d.rows.length), '개 운동']].forEach(([x, n, u]) => { const w = put(n, x, 1322, 60, 'PosterEn', 170); put(u, x + w + 8, 1322, 34, 'PosterKo', 90); });
     put(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()), 1060, 1322, 44, 'PosterEn', 320, 'right');
+    /* 오늘 평가: 이빨 아래 빈 바탕에. 칸에 들어갈 때까지 글자를 줄이고, 날짜 위에 바닥을 맞춤 */
+    { const x0 = 728, mw = 1060 - x0, mh = 236, base = 1240; let q = 38, ls = [];
+      for (; q >= 22; q--) { c.font = '700 ' + q + 'px PosterKo,' + CF; ls = []; let l = '';
+        (d.cond[0] || '').replace(/^\d+세트를 했어요\.$/, '').split(' ').forEach((w) => { const t = l ? l + ' ' + w : w; if (l && c.measureText(t).width > mw) { ls.push(l); l = w; } else l = t; if (/\.$/.test(w)) { ls.push(l); l = ''; } }); if (l) ls.push(l);
+        if (ls.length * q * 1.26 <= mh && ls.every((t) => c.measureText(t).width <= mw)) break; }
+      c.textAlign = 'left'; c.fillStyle = INK; ls.forEach((t, i) => c.fillText(t, x0, base - (ls.length - 1 - i) * q * 1.26)); }
     c.textAlign = 'left'; return cv;
   }
 
@@ -3688,7 +3695,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     if (!$('shareDlg').open) $('shareDlg').showModal();
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     let cv = null;
-    try { cv = drawBeast(d, await loadBeast()); } catch (e) {}
+    try { cv = drawBeast(d, await loadBeast(duel(d).res === 'lose' ? 1 : 0)); } catch (e) {}
     if (seq !== cardSeq) return;
     if (!cv) { $('shareSub').textContent = '그림을 못 받았어요 · 인터넷이 연결되면 다시 열어 주세요'; $('shareSave').hidden = true; $('shareGo').textContent = '다시 받기'; $('shareGo').disabled = false; $('shareGo').onclick = () => openCard(b); return; }
     $('shareGo').onclick = null; $('shareSave').hidden = false;
