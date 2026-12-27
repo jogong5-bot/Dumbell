@@ -2,7 +2,7 @@
 - 다음 할 일: 없음. 바꾸기 전 기록엔 눌러 끝낸 세트가 없어 옛 기록과 어긋남 없음. 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
 # ✅ 완료 — 12/28 덤벨 운동 결과 = 맹수 포스터 하나(결과 카드·덤벨 포스터·불꽃·내 사진 전부 없앰)
-- `drawBeast`, 그림 `python -I design/poster/beast.py`, 글꼴 `python design/poster/fonts.py`, 시험 `node design/poster/check.js`(`review/ux2/tmp/poster/out_*.png`, '점 비교'는 색 1단계 차이라 괜찮음). 동물은 결과마다 다름(`RES`·`kindOf`, CLAUDE.md), AI로 새로 그림(틱톡 화면은 작고 주인 미확인이라 안 씀). 평가는 그림 안(첫 문장)+창 아래. 다음 할 일: 없음. 실제 아이폰 공유는 안 봄.
+- `drawBeast`, 그림 `python -I design/poster/beast.py`, 글꼴 `python design/poster/fonts.py`, 시험 `node design/poster/check.js`(`review/ux2/tmp/poster/out_*.png`, '점 비교'는 색 1단계 차이라 괜찮음). 동물은 결과마다 다름(`RES`·`kindOf`, CLAUDE.md), AI로 새로 그림(틱톡 화면은 작고 주인 미확인이라 안 씀). 평가는 그림 안(첫 문장)+창 아래. 오른쪽 위는 결과 한 단어만(`result.webp`), 요일은 'O운완'에만. 다음 할 일: 없음. 실제 아이폰 공유는 안 봄.
 - 되돌리기: 이 커밋만 git revert 뒤 푸시. 옛 그림·만들던 코드 사본 `backup/poster_old/`(git 제외, 옛 파일은 git 기록에도 있음).
 
 # ✅ 완료 — 12/28 덤벨 타이머: 준비 3초(손 바꾸기도 3초)·맥박 진한 파란 원+숫자 같이 튐·왼쪽 선 정렬·숫자/팡/소리 박자 맞춤·작은 운동 세트마다 무게 내림
