@@ -6,7 +6,7 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw
 H=Path(__file__).resolve().parent;A=H/'src';O=H.parents[1]/'poster'
 W,HH=1080,1350;C,SL=26,12;rng=np.random.default_rng(3)
-WORDS=['SUN','MON','TUE','WED','THU','FRI','SAT','WIN','DRAW','LOST','DONE'];BOX={'WIN':490,'DRAW':500,'LOST':462,'DONE':490}
+WORDS=['SUN','MON','TUE','WED','THU','FRI','SAT','WIN','DRAW','LOST','DONE','BEST'];BOX={'WIN':490,'DRAW':500,'LOST':462,'DONE':490,'BEST':470}
 def bx(x0,y0,x1,y1,c='abcd',k=C):   # 모서리 깎은 네모: a 왼위 b 오위 c 오아 d 왼아
     p=[];p+=[(x0,y0+k),(x0+k,y0)] if 'a' in c else [(x0,y0)];p+=[(x1-k,y0),(x1,y0+k)] if 'b' in c else [(x1,y0)]
     p+=[(x1,y1-k),(x1-k,y1)] if 'c' in c else [(x1,y1)];p+=[(x0+k,y1),(x0,y1-k)] if 'd' in c else [(x0,y1)];return p
@@ -21,6 +21,7 @@ def L(ch,h):   # (폭, 채울 것, 파낼 것)
     if ch=='U':return w,[bx(0,0,w,h,'cd')],[r(m-s,0,m+s,h-t)]
     if ch=='D':return w,[bx(0,0,w,h,'bc',38)],[r(m-s+4,t*.8,m+s+4,h-t*.8)]
     if ch=='R':return w,[bx(0,0,w,h,'b')],[r(m-s,t*.75,m+s,h*.42),r(m-s,h*.62,m+s,h),[(w,h*.49),(w-20,h*.53),(w,h*.57)]]
+    if ch=='B':return w,[bx(0,0,w,h,'bc')],[r(m-s,t*.75,m+s,h*.40),r(m-s,h*.60,m+s,h-t*.75),[(w,h*.44),(w-22,h*.5),(w,h*.56)]]
     if ch=='E':return 128,[r(0,0,128,h)],[r(70,t*.86,128,t*.86+SL),r(70,h-t*.86-SL,128,h-t*.86)]
     if ch=='L':return 122,[r(0,0,86,h),r(0,h-t,122,h)],[]
     if ch=='O':return w,[bx(0,0,w,h)],[r(m-s,t*.8,m+s,h-t*.8)]
@@ -51,4 +52,5 @@ def animal(src,out,fsrc,fout):
     l=np.clip((np.asarray(b,'float32')/255-.2)/.5,.06,1)
     Image.fromarray((l*255).round().astype('uint8')).convert('RGB').save(O/fout,quality=82,method=6)
 animal('panther.webp','beast.webp','fur.webp','fur.webp');animal('wolf.webp','wolf.webp','wolf_fur.webp','wolf_fur.webp')   # 진 날은 늑대
+for n in('lion','bear'):animal(n+'.webp',n+'.webp',n+'_fur.webp',n+'_fur.webp')   # 신기록은 사자, 비긴 날은 곰
 print([(p.name,p.stat().st_size) for p in sorted(O.iterdir())])

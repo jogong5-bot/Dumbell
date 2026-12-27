@@ -12,7 +12,9 @@ D.sets.push(...D.sets.filter(s=>s.date==='2026-12-28').map(s=>({...s,ts:s.ts+8*8
 // 요일 다 보기: 27일 기록을 월~토로 민 것은 아래 week
 // lose: 하체를 4kg 가볍게 한 날(파랑이어야 함)
 D.sets.push(...D.sets.filter(s=>s.date==='2026-12-27'&&(s.ex==='sumo'||s.ex==='rdl')).map(s=>({...s,w:s.w-4,ts:s.ts+10*864e5,date:'2027-01-06'})))
-const cases={lose:s=>s.date==='2027-01-06',gap:s=>s.date==='2027-01-05',small:s=>s.date==='2026-12-28',d25:s=>s.date==='2026-12-25',d27:s=>s.date==='2026-12-27',d26:s=>s.date==='2026-12-26',d24:s=>s.date==='2026-12-24',one:s=>s.date==='2026-12-24'&&s===D.sets.find(x=>x.date==='2026-12-24')}
+// best: 26일 횟수 운동을 2kg 더 무겁게 한 날(신기록 → 사자)
+D.sets.push(...D.sets.filter(s=>s.date==='2026-12-26'&&!(s.s>0)&&s.w>0).map(s=>{const w=s.w+2,e=w*(30+s.r)/40;return{...s,w,C:undefined,P:e,Pr:e,ts:s.ts+13*864e5,date:'2027-01-08'}}))
+const cases={best:s=>s.date==='2027-01-08',lose:s=>s.date==='2027-01-06',gap:s=>s.date==='2027-01-05',small:s=>s.date==='2026-12-28',d25:s=>s.date==='2026-12-25',d27:s=>s.date==='2026-12-27',d26:s=>s.date==='2026-12-26',d24:s=>s.date==='2026-12-24',one:s=>s.date==='2026-12-24'&&s===D.sets.find(x=>x.date==='2026-12-24')}
 ;(async()=>{const b=await chromium.launch({channel:'chrome'}),base='http://127.0.0.1:'+sv.address().port+'/'
 const open1=async(sets,last,vp={width:382,height:660})=>{const c=await b.newContext({viewport:vp,deviceScaleFactor:2,locale:'ko-KR',timezoneId:'Asia/Seoul'}),p=await c.newPage(),st={err:[],cut:false};p.on('pageerror',e=>st.err.push(String(e)))
  await c.route('**/*',r=>{const u=r.request().url();return !u.startsWith(base)&&!u.startsWith('blob:')||st.cut&&u.includes('/poster/')?r.abort():r.continue()});await p.clock.setSystemTime(last+60000)
