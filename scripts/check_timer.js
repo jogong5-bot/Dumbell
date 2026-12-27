@@ -21,7 +21,7 @@ const flow=async(n,ex,plan,want)=>{const{c,p,err}=await page({...D,idx:['frog','
 await Promise.all([
  flow('앞 세트','sumo',[[52],[42],[50.2]],[[51,40,10,0,0,0],[40,40,10,0,0,0],[49,40,12,1,0,0]]),
  flow('안 누름·일찍 누름','sumo',[[null],[37]],[[40,40,10,0,0,0],[36,40,9,0,0,0]]),
- flow('한 손','lateral',[[55,54.2],[41,40.2],[50,57]],[[54,40,10,0,54,54],[40,40,10,0,40,40],[49,40,12,1,49,56]]),
+ flow('한 손','lateral',[[55,55.5],[41,41.5],[50,57]],[[54,40,10,0,54,54],[40,40,10,0,40,40],[49,40,12,1,49,56]]),
  ...[[44,false],[45,false],[46,true],[47,true]].map(async([last,want])=>{const S=[];[[1,43],[3,42],[5,last]].forEach(([d,m])=>[40,40,m].forEach((s,i)=>S.push({id:'t'+d+i,ex:'sumo',date:'2027-01-0'+d,ts:Date.parse('2027-01-0'+d+'T10:00:00+09:00')+i*120000,w:20,r:10,s,g:40,...(i===2?{m:1}:{})})))
  const l=S[8].ts,{c,p,err}=await page({...D,sets:S},l+60000,l);await p.waitForTimeout(500);await p.click('#endBtn');await p.waitForSelector('#shareShot img');ok('최고 43초 뒤 '+last+'초 신기록?',/최고 기록/.test(await p.locator('#shareSay').innerText()),want);ok('오류',err,[]);await c.close()})])
 await b.close();sv.close()})().catch(e=>{console.error(e);process.exit(1)})
