@@ -3926,7 +3926,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       x.putImageData(im, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(s, 0, 0, W, H); }
     /* 까만 큰 글자: 좌우 꽉, 아래 끝만 덤벨 뒤로 */
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; const big = DOW[d0.getDay()] + '운완'; c.font = '400px PosterBig, sans-serif';
-    { const mt = c.measureText(big), kx = (W - 2 * M) / (mt.actualBoundingBoxLeft + mt.actualBoundingBoxRight), ky = 402 / (mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent);
+    { const mt = c.measureText(big), kx = (W - 2 * M) / (mt.actualBoundingBoxLeft + mt.actualBoundingBoxRight), ky = Math.min(kx * 1.12, 402 / (mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent));   /* 세로로 더 늘리면 촌스러워짐 */
       c.save(); c.translate(M + mt.actualBoundingBoxLeft * kx, 516 - mt.actualBoundingBoxDescent * ky); c.scale(kx, ky); c.fillStyle = INK; c.fillText(big, 0, 0); c.restore(); }
     c.drawImage(dumb, 0, 0, W, H);
     /* 오른쪽 아래 종이 칸 */

@@ -1,5 +1,5 @@
 # ✅ 완료 — 12/28 덤벨 불꽃 포스터(공유 창 [결과 카드 | 포스터 | 불꽃] 세 번째)
-- `drawFire`·`loadFire`, 그림 `poster/close.webp`(만들기: blender `design/poster/render.py -- close 0` → `pack.py`). 사전 17번 뼈대 + 1번 번짐, 큰 글자 = 요일+운완(`poster/big.woff2`, `fonts.py big`), 아래 칸 = 지난번 나와 대결 N승 N무 N패(이긴 게 없으면 세트 수). 번짐 크기 = 그날 숫자 ÷ 전체에서 제일 컸던 날, 덤벨은 흑백, 작은 글자는 알갱이 위에. 사진 넣기는 없음. 시험 `node design/poster/check.js`(카드 '그대로 false'는 색 1단계 차이라 괜찮음). 실제 아이폰 공유는 안 봄. 배포 확인됨. 다음 할 일: 없음. 띄운 버튼: [요일마다 불꽃 색 다르게]=`FIRE` 색 띠를 요일별로 / [불꽃에도 내 사진]=`drawFire`에 `picOf` 사진(지금은 단추 숨김) / [둘 다]. 되돌리기: 이 커밋만 git revert 뒤 푸시.
+- `drawFire`·`loadFire`, 그림 `poster/close.webp`(만들기: blender `design/poster/render.py -- close 0` → `pack.py`). 사전 17번 뼈대 + 1번 번짐, 큰 글자 = 요일+운완(`poster/big.woff2`, `fonts.py big`), 아래 칸 = 지난번 나와 대결 N승 N무 N패(이긴 게 없으면 세트 수). 번짐 크기 = 그날 숫자 ÷ 전체에서 제일 컸던 날, 덤벨은 흑백, 작은 글자는 알갱이 위에. 사진 넣기는 없음. 시험 `node design/poster/check.js`(카드 '그대로 false'는 색 1단계 차이라 괜찮음). 실제 아이폰 공유는 안 봄. 배포 확인됨. 다음 할 일: 없음. 12/28 사용자 '제일 큰 글자 폰트가 촌스러운 것 같은데' → Paperlogy 9 Black(글꼴 창고 `../fonts` 71개 비교), 세로 늘림 12%까지. 사용자 '맨날 똑같은 포스터같이 돼버리니까 … 좋은 아이디어 없어?' → 안 셋을 버튼으로 띄움: ① 오늘의 한 줄(N일 만에·N일 연속·최고 기록·졌잘싸를 `cardData`에서) ② 불꽃 색 = 결과(이김 빨강·비김 노랑·짐 파랑) ③ 덤벨 원판·각도 = 그날 운동. 옛 버튼: [요일마다 불꽃 색 다르게]=`FIRE` 색 띠를 요일별로 / [불꽃에도 내 사진]=`drawFire`에 `picOf` 사진(지금은 단추 숨김) / [둘 다]. 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
 # ✅ 완료 — 12/28 덤벨 타이머: 준비 3초(손 바꾸기도 3초)·맥박 진한 파란 원+숫자 같이 튐·왼쪽 선 정렬·숫자/팡/소리 박자 맞춤·작은 운동 세트마다 무게 내림
 - 팡이 숫자 바뀌는 순간에 제일 커짐, 소리 어긋남 0.047→0.008초(이어폰 0.2초 늦어도 0.005초). 백오프: 8→7→6kg(12kg은 12→10→9)·30초 미만 버티면 1kg 더·4kg 이하는 시간 40→30→25초·맨몸은 그대로. 다음 할 일: 없음. 실제 아이폰·진짜 이어폰은 안 봄. 되돌리기: 해당 커밋만 git revert 뒤 푸시.
@@ -28,7 +28,3 @@
 - 셰이더(WebGL)는 안 쓰기로 함(계산이 이연 안 함).
 - 두 앱 기본 키(12/06): `GDEF` Gemini·`TDEF` GitHub(없을 때만 자동). TDEF = 이 PC gh 로그인 토큰(모든 저장소 권한, 사용자가 위험 알고 선택). gh 로그아웃·재로그인하면 두 앱 백업이 멈춤 → 새 토큰으로 TDEF 교체.
 - Dumbell 저장소는 공개 → `backup/*/` 올리지 말 것. `review/ux2/shots`·`tmp`는 .gitignore.
-- 화면 시험: `python -m http.server 8765` + headless Edge(최소 폭 500 → 390 iframe). 배포 확인: `gh api repos/jogong5-bot/Dumbell/pages/builds/latest`
-- 결과물: 덤벨 https://jogong5-bot.github.io/Dumbell/ · Fool https://jogong5-bot.github.io/Dumbell/food/
-
-지난 기록: design/handoff_history_1212.md
