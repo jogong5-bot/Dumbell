@@ -1,5 +1,5 @@
 # ✅ 완료 — 12/28 덤벨 운동 결과 = 표범 포스터 하나(결과 카드·덤벨 포스터·불꽃·내 사진 전부 없앰)
-- 사용자 '표범으로 넣고 걍 운동 결과이거로만 나오게 다른거 다 없애'. `drawBeast`, 그림 `python -I design/poster/beast.py`, 글꼴 `python design/poster/fonts.py`, 시험 `node design/poster/check.js`(`review/ux2/tmp/poster/out_*.png`, '점 비교'는 색 1단계 차이라 괜찮음). 규칙은 CLAUDE.md. 다음 할 일: 없음. 실제 아이폰 공유는 안 봄. 보류: 진 날만 다른 동물.
+- 사용자 '표범으로 넣고 걍 운동 결과이거로만 나오게 다른거 다 없애'. `drawBeast`, 그림 `python -I design/poster/beast.py`, 글꼴 `python design/poster/fonts.py`, 시험 `node design/poster/check.js`(`review/ux2/tmp/poster/out_*.png`, '점 비교'는 색 1단계 차이라 괜찮음). 규칙은 CLAUDE.md. 이어서: 평가 문장을 포스터 아래에 되살림, 표범을 AI로 새로 그린 더 사나운 것으로 바꿈(틱톡 화면은 폭 336px·주인 미확인이라 안 씀). 다음 할 일: 없음. 실제 아이폰 공유는 안 봄. 보류: 진 날만 다른 동물, 평가를 포스터 안에.
 - 되돌리기: 이 커밋만 git revert 뒤 푸시. 옛 그림·만들던 코드 사본 `backup/poster_old/`(git 제외, 옛 파일은 git 기록에도 있음).
 
 # ✅ 완료 — 12/28 덤벨 타이머: 준비 3초(손 바꾸기도 3초)·맥박 진한 파란 원+숫자 같이 튐·왼쪽 선 정렬·숫자/팡/소리 박자 맞춤·작은 운동 세트마다 무게 내림

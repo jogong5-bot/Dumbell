@@ -1,12 +1,12 @@
 """표범 결과 포스터(스타일 사전 17번)에 앱이 쓰는 그림 셋을 만듦. python -I design/poster/beast.py → poster/{beast,fur,words}.webp
 beast = 흑백으로 눌러 자리까지 맞춘 표범(투명), fur = 무늬 칸(흑백, 앱이 결과 색을 곱함), words = 깎은 글자(글꼴 아님) 열한 낱말을 240px 씩 쌓은 것(오른쪽 맞춤)
-표범 원본은 style-library/dict/remake/7722951112411647233/assets (출처 poster/CREDITS.md)"""
+표범·무늬 원본 design/poster/src/*.webp = 12/28 AI로 새로 그린 그림(틱톡·남의 사진 안 씀, poster/CREDITS.md)"""
 from pathlib import Path
 import numpy as np, cv2
 from PIL import Image, ImageDraw
-H=Path(__file__).resolve().parent;A=H.parents[2]/'style-library/dict/remake/7722951112411647233/assets';O=H.parents[1]/'poster'
+H=Path(__file__).resolve().parent;A=H/'src';O=H.parents[1]/'poster'
 W,HH=1080,1350;C,SL=26,12;rng=np.random.default_rng(3)
-WORDS=['SUN','MON','TUE','WED','THU','FRI','SAT','WIN','DRAW','LOST','DONE'];BOX={'WIN':504,'DRAW':544,'LOST':534,'DONE':544}
+WORDS=['SUN','MON','TUE','WED','THU','FRI','SAT','WIN','DRAW','LOST','DONE'];BOX={'WIN':490,'DRAW':500,'LOST':462,'DONE':490}
 def bx(x0,y0,x1,y1,c='abcd',k=C):   # 모서리 깎은 네모: a 왼위 b 오위 c 오아 d 왼아
     p=[];p+=[(x0,y0+k),(x0+k,y0)] if 'a' in c else [(x0,y0)];p+=[(x1-k,y0),(x1,y0+k)] if 'b' in c else [(x1,y0)]
     p+=[(x1,y1-k),(x1-k,y1)] if 'c' in c else [(x1,y1)];p+=[(x0+k,y1),(x0,y1-k)] if 'd' in c else [(x0,y1)];return p
@@ -39,13 +39,13 @@ def word(t,w,h=236,CW=552,CH=240):
 def alpha(a,rgb=0):
     z=np.zeros(a.shape+(4,),'uint8');z[...,:3]=rgb;z[...,3]=(a*255).round();return Image.fromarray(z)
 alpha(np.concatenate([word(t,BOX.get(t,474)) for t in WORDS]),(15,14,13)).save(O/'words.webp',quality=80,method=6)
-z=np.asarray(Image.open(A/'panther.png').convert('RGBA')).astype('float32').copy();sh=np.zeros(z.shape[:2],'float32')
-cv2.fillPoly(sh,[np.array([(1232,905),(1300,885),(1352,880),(1350,925),(1338,968),(1236,985)],'int32')],1.);z[...,:3]*=(1-.9*cv2.GaussianBlur(sh,(0,0),4))[...,None]   # 그린 티 나는 앞니를 그늘로
-c=Image.new('RGBA',(W,HH));c.paste(Image.fromarray(z.astype('uint8')),(-528,-66));z=np.asarray(c).astype('float32')
-l=(z[...,:3]@np.array([.3,.59,.11],'float32'))/255;l=l+.9*(l-cv2.GaussianBlur(l,(0,0),1.8));g=np.clip((l-.055)/.5,0,1)**.92
-g[:16,:150]*=np.linspace(0,1,16)[:,None]**2   # 왼쪽 위 흰 자국
-Image.fromarray(np.dstack([g[...,None]*np.array([244,241,238.])+(1-g[...,None])*8,z[...,3]]).round().astype('uint8')).save(O/'beast.webp',quality=84,method=6)
-b=Image.open(A/'leopard_fur.jpg').convert('L').crop((330,268,702,470)).rotate(-6,Image.BICUBIC).crop((18,14,354,188)).resize((444,196),Image.LANCZOS)
-l=np.asarray(b,'float32');l=l/np.clip(cv2.GaussianBlur(cv2.dilate(l,np.ones((41,41))),(0,0),30),40,255);l=np.clip((l-.33)/.42,.06,1)
+im=Image.open(A/'panther.webp').convert('RGB').resize((W,HH),Image.LANCZOS);l=np.asarray(im.convert('L'),'float32')
+m=np.zeros((HH+2,W+2),'uint8')      # 밋밋한 밝은 배경을 구석에서부터 번져 지움. 이빨은 밝아도 안쪽이라 남음
+for q in((W-5,5),(5+260,HH-3)):cv2.floodFill(np.asarray(im).copy(),m,q,0,(9,)*3,(9,)*3,4|(255<<8)|cv2.FLOODFILL_MASK_ONLY|cv2.FLOODFILL_FIXED_RANGE)
+bg=cv2.morphologyEx(m[1:-1,1:-1],cv2.MORPH_CLOSE,np.ones((3,3),'uint8'));near=cv2.dilate(bg,np.ones((7,7),'uint8'));a=np.where(near>0,np.clip((224-l)/70,0,1),1.);a[bg>0]=0;a=cv2.GaussianBlur(a.astype('float32'),(0,0),.6)
+l=l/255;l=l+.7*(l-cv2.GaussianBlur(l,(0,0),1.8));g=np.clip((l-.07)/.62,0,1)**.82
+Image.fromarray(np.dstack([g[...,None]*np.array([244,241,238.])+(1-g[...,None])*8,a*255]).round().astype('uint8')).save(O/'beast.webp',quality=84,method=6)
+b=Image.open(A/'fur.webp').convert('L').crop((60,40,968,441)).resize((444,196),Image.LANCZOS)
+l=np.clip((np.asarray(b,'float32')/255-.2)/.5,.06,1)
 Image.fromarray((l*255).round().astype('uint8')).convert('RGB').save(O/'fur.webp',quality=82,method=6)
 print([(p.name,p.stat().st_size) for p in sorted(O.iterdir())])

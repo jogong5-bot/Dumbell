@@ -361,8 +361,10 @@ body.rest-on .hero.t3::before{display:none}body.rest-on .hero.t3>.mood{margin-to
 .pill{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border:0;border-radius:17px;background:#EAF2FD;color:var(--blue);font-size:13px;font-weight:600;white-space:nowrap}
 .pill[hidden]{display:none}.pill.endp{background:var(--ink);color:#fff}.pill.endp.armed{background:#D93025}
 dialog.share{width:min(440px,calc(100% - 20px))}
+.share .say{display:grid;gap:4px;font-size:14px;line-height:1.45;color:var(--sub);text-wrap:pretty;word-break:keep-all}.share .say b{font-size:16px;line-height:1.4;color:var(--ink)}
+.share .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.share .btns .btn{width:auto;margin:0;grid-column:auto}.share .btns .btn:first-child:has(+[hidden]){grid-column:1/-1}
 .share .shot{display:flex;justify-content:center;align-items:center;min-height:200px}
-.share .shot img{display:block;max-width:100%;max-height:calc(100vh - 360px);max-height:calc(100dvh - 360px);width:auto;height:auto;border-radius:12px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(10,40,90,.18);-webkit-touch-callout:default;user-select:auto}
+.share .shot img{display:block;max-width:100%;max-height:max(260px,calc(100vh - 340px));max-height:max(260px,calc(100dvh - 340px));width:auto;height:auto;border-radius:12px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(10,40,90,.18);-webkit-touch-callout:default;user-select:auto}
 .share a.btn[hidden]{display:none!important}.share a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
 .done .btn{flex:none}
 .lh{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -713,6 +715,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     <h2 id="shareT">운동 결과</h2>
     <div class="sub" id="shareSub"></div>
     <div class="shot" id="shareShot"></div>
+    <div class="say" id="shareSay"></div>
     <div class="btns">
       <button type="button" class="btn pri wide" id="shareGo">공유</button>
       <a class="btn wide" id="shareSave" download="dumbell.png">이미지 저장</a>
@@ -3490,6 +3493,80 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   }
   $('done').addEventListener('click', (e) => { if (e.target.closest('[data-end]')) endWorkout(); });
 
+  /* 오늘 평가(12/28 사용자 '평가 문장 되살리고', 운동 결과 창의 포스터 아래 글): [제목 문장, 덧붙임 문장] — 읽기만 해도 오늘이 어땠는지 알게. 위에서부터 먼저 맞는 상황 하나.
+     평가는 냉정하게(예상만큼이면 '계획한 만큼', 칭찬은 숫자가 있을 때만), 말투는 평범한 존댓말 */
+  function cardVerdict(o) {
+    const { w, tops, sc, sets, usual, qs } = o, nm = (r) => EX[r.e].short;
+    const jo = (s, a, b) => { const c = s.charCodeAt(s.length - 1) - 0xAC00; return s + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+    const ab = (v) => Math.abs(v).toFixed(1) + '%', hl = (v) => ab(v) + (v >= 0 ? ' 높았' : ' 낮았');
+    const names = (rs) => rs.slice(0, 2).map(nm).join('·') + (rs.length > 2 ? ' 외 ' + (rs.length - 2) + '개' : '');
+    const subj = tops.length ? '첫 세트가' : '세트가';
+    const prs = w.filter((r) => r.pr), dvs = w.filter((r) => r.dv !== null);
+    const ch = w.filter((r) => r.chg !== null), up = ch.filter((r) => r.chg > 0.5), dn = ch.filter((r) => r.chg < -0.5), m2 = w.filter((r) => r.miss2);
+    const n = qs.length, qL = qs.filter((s) => s.q === -1).length, qY = qs.filter((s) => s.q === 1).length;
+    /* 덧붙임 기본: 지난번 대비 */
+    const vsLast = !ch.length ? sets + '세트를 했어요.' : up.length && dn.length ? '지난번보다 ' + up.length + '개는 오르고 ' + dn.length + '개는 내려갔어요.'
+      : up.length ? '지난번보다 ' + ch.length + '개 중 ' + up.length + '개가 올랐고 내려간 건 없어요.' : dn.length ? '지난번보다 ' + ch.length + '개 중 ' + dn.length + '개가 내려갔고 오른 건 없어요.' : '지난번과 기록이 모두 같았어요.';
+    const vsPlan = sc === null ? '' : Math.abs(sc) < 0.5 ? subj + ' 예상과 거의 같았어요.' : subj + ' 예상보다 평균 ' + hl(sc) + '어요.';
+    /* 0. 예상보다 +10% 넘게 튄 세트 = 컨디션으로 설명 안 됨 → 반동·입력 실수부터 의심 (칭찬·PR보다 먼저) */
+    const jp = w.filter((r) => r.jump);
+    if (jp.length) return [jo(names(jp), '이', '가') + ' 예상보다 ' + Math.round(JUMP * 100) + '% 넘게 높았어요. 반동이나 입력 실수일 수 있어요.',
+      '반동 없이 한 게 맞다면 그대로 두세요. 다음 추천엔 +' + Math.round(JUMP * 100) + '%까지만 반영해요.'];
+    if (o.hd) return [o.hd.head, usual && usual >= 8 && sets < usual * 0.6 ? '평소 ' + usual + '세트 중 ' + sets + '세트만 했어요.' : o.hd.sub];
+    if (sc === null) {
+      if (w.length && w.every((r) => isT(r.e))) return [sets + '세트를 했어요.', '한계까지 한 마지막 세트가 없어서 지난번과 비교하지 않았어요.'];
+      if (prs.length >= 2) return ['PR을 ' + prs.length + '개 세웠어요. 근력이 실제로 늘었어요.', names(prs) + '에서 최고 기록이 나왔어요.'];
+      return w.length ? ['오늘은 시작 기준을 잡는 날이라 아직 평가하지 않아요.', '다음 세션부터 앱 예상과 비교해서 평가해요.'] : ['맨몸 운동 ' + sets + '세트를 마쳤어요.', '맨몸 운동은 완료 여부만 기록해요.'];
+    }
+    /* 1. 평소보다 확 짧게 끝냄 */
+    if (usual && usual >= 8 && sets < usual * 0.6)
+      return [(sc >= 2 ? '잘 되던 날인데 ' : sc <= -2 ? '힘이 안 나서 ' : '') + '평소 ' + usual + '세트 중 ' + sets + '세트만 하고 끝냈어요.', vsPlan + (sc > -2 ? ' 운동량은 평소보다 부족해요.' : '')];
+    /* 2. PR 여러 개 */
+    if (prs.length >= 2 && sc > -1.5) return ['PR을 ' + prs.length + '개 세웠어요. 근력이 실제로 늘었어요.', names(prs) + '에서 최고 기록이 나왔어요. ' + vsPlan];
+    /* 3. 예상을 크게 넘김 */
+    if (sc >= 5) return [subj + ' 예상보다 평균 ' + hl(sc) + '어요. 앱 목표가 낮게 잡혀 있었어요.', '다음 추천은 오늘 기록에 맞춰 올라가요.'];
+    /* 4. 뒤로 갈수록 무너짐 */
+    if (tops.length >= 4) {
+      const h = tops.length >> 1, fA = avgOf(tops.slice(0, h).map((r) => r.dvTop)), fB = avgOf(tops.slice(h).map((r) => r.dvTop));
+      if (fB - fA <= -4 && fB <= -2) return ['앞쪽 운동은 예상보다 ' + hl(fA) + '는데 뒤쪽은 ' + hl(fB) + '어요. 뒤로 갈수록 힘이 빠졌어요.', '뒤쪽 운동 전에 조금 더 쉬어야 해요.'];
+    }
+    /* 5. 한 부위(또는 한 운동)만 처짐 */
+    if (dvs.length >= 3) {
+      let weak = null;
+      const ms = [...new Set([].concat(...dvs.map((r) => MUSCLE[r.e] || [])))];
+      ms.forEach((m) => {
+        const inn = dvs.filter((r) => (MUSCLE[r.e] || []).includes(m)), out = dvs.filter((r) => !inn.includes(r));
+        if (inn.length < 2 || out.length < 2) return;
+        const a = avgOf(inn.map((r) => r.dv)), z = avgOf(out.map((r) => r.dv));
+        if (a <= -4 && z >= -1.5 && (!weak || a < weak.a)) weak = { t: m + ' 운동', rs: inn, a, z };
+      });
+      if (!weak) {
+        const lo = dvs.reduce((a, r) => (r.dv < a.dv ? r : a)), z = avgOf(dvs.filter((r) => r !== lo).map((r) => r.dv));
+        if (lo.dv <= -6 && z >= -1) weak = { t: nm(lo), rs: [lo], a: lo.dv, z };
+      }
+      if (weak) return ['다른 운동은 예상대로였는데 ' + weak.t + '만 예상보다 ' + ab(weak.a) + ' 약했어요.',
+        (weak.rs.length > 1 ? names(weak.rs) + ' 모두 처졌어요. ' : '') + '나머지는 평균 ' + (weak.z >= 0 ? '+' : '−') + ab(weak.z) + '였어요.'];
+    }
+    /* 6. 뒷걸음 */
+    if (m2.length >= 2) return [jo(names(m2), '은', '는') + ' 두 번 연속 목표를 못 채웠어요.', '다음엔 앱이 이 운동들 무게를 3% 낮춰요. ' + vsPlan];
+    if (ch.length >= 3 && dn.length * 2 >= ch.length && sc <= -1.5) return ['지난번보다 기록이 내려간 운동이 ' + ch.length + '개 중 ' + dn.length + '개예요. 전체적으로 뒷걸음친 날이에요.', vsPlan];
+    /* 7. 운동마다 들쭉날쭉 */
+    if (dvs.length >= 3 && sc > -1.5 && sc < 3) {
+      const hi = dvs.reduce((a, r) => (r.dv > a.dv ? r : a)), lo = dvs.reduce((a, r) => (r.dv < a.dv ? r : a));
+      if (hi.dv >= 3 && lo.dv <= -4) return [jo(nm(hi), '은', '는') + ' 예상보다 ' + ab(hi.dv) + ' 높았지만 ' + jo(nm(lo), '은', '는') + ' ' + ab(lo.dv) + ' 낮았어요. 운동마다 차이가 컸어요.', (Math.abs(sc) < 0.5 ? '전체 평균은 예상과 거의 같았어요.' : '전체 평균은 예상보다 ' + hl(sc) + '어요.')];
+    }
+    /* 8. 오늘은 괜찮아도 추세가 제자리 */
+    const tr = w.filter((r) => ['up', 'fast', 'flat', 'down'].includes(r.kind)), st = tr.filter((r) => r.kind === 'flat' || r.kind === 'down');
+    if (sc < 2 && st.length >= 3 && st.length * 2 >= tr.length) return ['오늘은 ' + (sc > -1.5 ? '예상만큼 했지만' : '예상에 못 미쳤고') + ' ' + tr.length + '개 운동 중 ' + st.length + '개는 최근 기록이 제자리예요.', '잠·식사·쉬는 날을 점검할 때예요.'];
+    /* 9. 세트 여유 입력이 한쪽으로 쏠림 */
+    if (n >= 6 && qL / n >= 0.4) return [n + '세트 중 ' + qL + '세트를 한계까지 했어요. 피로가 쌓이고 있어요.', vsPlan];
+    if (n >= 6 && qY / n >= 0.4 && sc >= 0) return [n + '세트 중 ' + qY + '세트에서 힘이 남았어요. 더 할 수 있었는데 멈췄어요.', '여유가 있으면 추천보다 1~2회 더 해도 돼요.'];
+    /* 10. 기본: 예상 대비 */
+    if (sc >= 2) return [subj + ' 예상보다 평균 ' + hl(sc) + '어요. 계획보다 잘한 날이에요.', vsLast];
+    if (sc > -1.5) return [(Math.abs(sc) < 0.5 ? subj + ' 예상과 거의 같았어요.' : subj + ' 예상보다 ' + hl(sc) + '어요.') + ' 계획한 만큼 했고 그 이상은 아니에요.', vsLast];
+    if (sc > -4) return [subj + ' 예상보다 평균 ' + hl(sc) + '어요. 목표에 조금 못 미친 날이에요.', vsLast];
+    return [subj + ' 예상보다 평균 ' + hl(sc) + '어요. 확실히 안 된 날이에요.', vsLast + ' 회복이 덜 됐을 수 있어요.'];
+  }
   /* 카드에 들어갈 숫자 (블록 평가 blockEval과 같은 기준: 첫 세트 = 그 운동 세션 1세트, 예상 대비는 C·R 제외) */
   function cardData(b) {
     const smp = !!b[0].sample, all = smp ? data.sets.slice().sort((a, c) => a.ts - c.ts) : realSets(), first = {};
@@ -3509,18 +3586,23 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       const jump = xs.some((x) => !x.C && x.P > 0 && pct(e10(x.w, x.r), Math.max(x.P, x.Pr || 0)) > JUMP * 100);
       const tv = trend(e).ev, missOf = (s) => !!s && !s.C && !s.R && typeof s.T === 'number' && e10(s.w, s.r) < s.T - 1e-6;
       return { e, xs, top, hold, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm, kind: tv.kind, jump, miss2: missOf(top) && missOf(prev),
-        chg: hold ? (hold.kind === 'first' ? null : hold.good ? hold.pct : 0) : top && prev && !top.R ? pct(rm, e10(prev.w, prev.r)) : null,
+        chg: hold ? (hold.kind === 'first' ? null : hold.good ? hold.pct : 0) : top && prev && !top.R && (prev.s > 0) === (top.s > 0) /* 횟수↔시간으로 바뀐 날은 견줄 수 없음 */ ? pct(rm, e10(prev.w, prev.r)) : null,
         pr: isT(e) ? pm.length >= 2 && mx.s > Math.max(...pm) : !jump && best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
         tag: hold && hold.kind === 'first' ? '첫 기록' : top && top.R ? '기준 재설정' : top && !prev ? '첫 기록' : !top ? '이어서' : '',
         wk: typeof tv.wk === 'number' && tv.kind !== 'fast' && tv.kind !== 'cap' ? tv.wk : null };
     });
     const w = rows.filter((r) => !r.bw), tops = w.filter((r) => r.dvTop !== null), dvs = w.filter((r) => r.dv !== null);
     const sc = tops.length ? avgOf(tops.map((r) => r.dvTop)) : dvs.length ? avgOf(dvs.map((r) => r.dv)) : null;
+    /* 평소 세트 수: 이 블록 전 최근 10번 블록(4세트 이상)의 중앙값 — 3번 이상 있어야 비교 */
+    const pool = smp ? blkOf(all.filter((s) => s.sample)) : blocks();
+    const prior = pool.filter((x) => x[x.length - 1].ts < b[0].ts && x.length >= 4).slice(-10).map((x) => x.length).sort((a, c) => a - c);
+    const usual = prior.length >= 3 ? prior[prior.length >> 1] : null;
     const hs = exs.map((e) => ({ e, h: holdCmp(b.filter((s) => s.ex === e)) })).filter((x) => x.h), hd = hs.length && hs.length >= dvs.length ? holdDay(hs) : null;
+    const cond = cardVerdict({ hd, w, tops, sc, sets: b.length, usual, qs: b.filter((s) => !isBw(s.ex)) });
     const wks = w.filter((r) => r.wk !== null);
     rows.forEach((r) => { r.sv = r.bw ? null : hd ? (r.hold && 'sv'.includes(r.hold.kind) ? r.hold.pct : null) : r.dv; });
     const sv = rows.map((r) => r.sv).filter((v) => typeof v === 'number');
-    return { b, rows, hd, sc: hd ? avgOf(sv) : sc, tops: tops.length, t0: b[0].ts, t1: b[b.length - 1].ts, sets: b.length,
+    return { b, rows, hd, sc: hd ? avgOf(sv) : sc, cond, tops: tops.length, t0: b[0].ts, t1: b[b.length - 1].ts, sets: b.length,
       vol: b.reduce((a, s) => a + (isBw(s.ex) ? 0 : s.w * s.r), 0),
       beat: dvs.filter((r) => r.dv >= 0).length, nDv: dvs.length, up: hd ? hs.filter((x) => x.h.good > 0).length : w.filter((r) => r.chg !== null && r.chg > 0.5).length,
       prs: w.filter((r) => r.pr).length, wk: wks.length ? avgOf(wks.map((r) => r.wk)) : null,
@@ -3532,7 +3614,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
 
   /* ---------- 운동 결과 포스터(12/28 사용자 '표범으로 넣고 걍 운동 결과이거로만 나오게 다른거 다 없애'): 스타일 사전 17번 그대로 —
      화면을 꽉 채운 흑백 표범 + 납작한 한 색 + 네모를 깎은 글자(요일 + WIN·DRAW·LOST, 견줄 기록이 없으면 DONE) + 종이 칸.
-     그림은 poster/(만든 법 design/poster/beast.py, 출처 poster/CREDITS.md), 글자는 전부 그날 기록에서만 */
+     그림은 poster/(만든 법 design/poster/beast.py), 글자는 전부 그날 기록에서만 */
   /* 지난번 나와 대결: 운동마다 지난번 기록과 비교. g = 이김 1 · 비김 0 · 짐 -1 */
   function duel(d) {
     const sg = (v) => (v < 0 ? '−' : '+') + Math.abs(Math.round(v)) + '%';
@@ -3590,7 +3672,6 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     const sec = secOf(d.b), bySec = sec > 0 && (d.b.filter((s) => s.s > 0).length * 2 >= d.b.length || !d.vol);   /* 시간으로 한 세트가 절반은 돼야 버틴 초가 그날을 대표 */
     [[P, String(d.sets), '세트'], bySec ? [SX + P, comma(sec), '초'] : d.vol ? [SX + P, comma(d.vol), 'kg'] : [SX + P, String(d.rows.length), '개 운동']].forEach(([x, n, u]) => { const w = put(n, x, 1322, 60, 'PosterEn', 170); put(u, x + w + 8, 1322, 34, 'PosterKo', 90); });
     put(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()), 1060, 1322, 44, 'PosterEn', 320, 'right');
-    c.save(); c.translate(1066, 1262); c.rotate(-Math.PI / 2); c.globalAlpha = 0.75; put('PHOTO: J.-L. VANDEVIVERE, E. KILBY, F. S. ALI / CC BY-SA', 0, 0, 14, 'PosterEn', 600); c.restore();   /* 사진 쓰는 조건: 찍은 사람 표시 */
     c.textAlign = 'left'; return cv;
   }
 
@@ -3602,6 +3683,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     const d = cardData(b), d0 = new Date(d.t0);
     $('shareSub').textContent = '공유 → 카카오톡 단톡방을 고르면 그대로 보내져요';
     $('shareShot').innerHTML = '';
+    $('shareSay').innerHTML = '<b></b><span></span>'; $('shareSay').children[0].textContent = d.cond[0] || ''; $('shareSay').children[1].textContent = d.cond[1] || '';
     $('shareGo').disabled = true;
     if (!$('shareDlg').open) $('shareDlg').showModal();
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}

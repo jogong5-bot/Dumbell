@@ -21,10 +21,10 @@ const img=p=>p.waitForSelector('#shareShot img').then(()=>p.locator('#shareShot 
 const S27=D.sets.filter(cases.d27),jobs=Object.entries(cases).map(([n,f])=>async()=>{
  const day=D.sets.filter(f),last=day[day.length-1].ts,{c,p,st}=await open1(n==='one'?day:D.sets.filter(s=>s.ts<=last),last)
  if(n==='d24'){st.cut=true;await p.click('#endBtn');await p.waitForFunction(()=>document.querySelector('#shareGo').textContent==='다시 받기');console.log('그림 못 받을 때 →',await p.locator('#shareSub').innerText(),'| 저장 단추 숨김',!(await p.locator('#shareSave').isVisible()));st.cut=false;await p.click('#shareGo')}else await p.click('#endBtn')
- const A=await img(p);fs.writeFileSync(O+'out_'+n+'.png',A);await p.waitForTimeout(200);if(n==='d26')await p.screenshot({path:O+'dlg.png'})
+ const A=await img(p);fs.writeFileSync(O+'out_'+n+'.png',A);await p.waitForTimeout(200);if(n==='d26'||n==='d27')await p.screenshot({path:O+'dlg_'+n+'.png'})
  const over=await p.evaluate(()=>{const d=document.querySelector('#shareDlg');return[d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]})
  await p.evaluate(()=>{document.querySelector('#shareDlg').close()});for(let i=0;i<3;i++)await p.evaluate(()=>{document.querySelector('#endBtn').click()});const B=await img(p);fs.writeFileSync(O+'re_'+n+'.png',B);await p.waitForTimeout(900)
- console.log(n,day.length+'세트','다시 열어도 같음',A.equals(B)||'점 비교(out_·re_)','사진 수',await p.locator('#shareShot img').count(),'넘침',over,await p.locator('#shareSave').getAttribute('download'),'남은 옛 단추',await p.locator('#shareKind,#posterPic').count(),'오류',st.err);await c.close()})
+ console.log(n,day.length+'세트','다시 열어도 같음',A.equals(B)||'점 비교(out_·re_)','사진 수',await p.locator('#shareShot img').count(),'넘침',over,await p.locator('#shareSave').getAttribute('download'),'남은 옛 단추',await p.locator('#shareKind,#posterPic').count(),'평가',(await p.locator('#shareSay').innerText()).replace(/\n+/g,' / '),'오류',st.err);await c.close()})
 jobs.push(...[1,2,3,4,5].map(k=>async()=>{const sh=S27.map(s=>({...s,ts:s.ts+k*864e5,date:new Date(s.ts+k*864e5+324e5).toISOString().slice(0,10)})),last=sh[sh.length-1].ts,{c,p}=await open1(sh,last);await p.click('#endBtn');fs.writeFileSync(O+'out_w'+k+'.png',await img(p));await c.close()}))
 await Promise.all([0,1,2,3,4].map(async()=>{while(jobs.length)await jobs.shift()()}))
 await b.close();sv.close()})().catch(e=>{console.error(e);process.exit(1)})
