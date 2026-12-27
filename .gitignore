@@ -5,3 +5,4 @@ __pycache__/
 .env
 design/poster/*.png
 design/poster/*.ttf
+design/poster/fonts/

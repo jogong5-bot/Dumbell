@@ -3859,21 +3859,22 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   function loadPoster() {
     if (posterKit) return posterKit;
     const pic = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = u; });
-    posterKit = Promise.all([pic('poster/bg.jpg'), pic('poster/fg.webp'), new FontFace('PosterNum', 'url(poster/num.woff2)').load().then((f) => { document.fonts.add(f); })]);
+    posterKit = Promise.all([pic('poster/bg.jpg'), pic('poster/fg.webp'), ...[['PosterNum', 'num', 400], ['PosterKo', 'ko-500', 500], ['PosterKo', 'ko-700', 700], ['PosterEn', 'en-500', 500], ['PosterEn', 'en-700', 700]].map((f) => new FontFace(f[0], 'url(poster/' + f[1] + '.woff2)', { weight: String(f[2]) }).load().then((x) => { document.fonts.add(x); }))]);
     posterKit.catch(() => { posterKit = null; });
     return posterKit;
   }
   function drawPoster(d, bg, fg) {
     const W = 1080, H = 1350, M = 64, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d'), ice = '#E8F3FF', dim = 'rgba(232,243,255,.8)', d0 = new Date(d.t0), d1 = new Date(d.t1), hm = (x) => x.getHours() + ':' + pad2(x.getMinutes());
-    const T = (t, x, y, px, wt, col, al) => { c.font = (wt || 600) + ' ' + px + 'px ' + CF; c.fillStyle = col || ice; c.textAlign = al || 'left'; c.fillText(t, x, y); return c.measureText(t).width; };
+    /* 작은 글자: 숫자·영문은 좁은 글꼴(PosterEn), 한글은 PosterKo. 크기는 셋(큰 값 44·이름 27·설명 24)만, 굵기는 둘만 */
+    const PF = 'PosterEn,PosterKo,' + CF, T = (t, x, y, px, wt, col, al) => { c.font = (wt || 500) + ' ' + px + 'px ' + PF; c.fillStyle = col || ice; c.textAlign = al || 'left'; c.fillText(t, x, y); return c.measureText(t).width; };
     const line = (x0, y0, x1, y1, w) => { c.strokeStyle = dim; c.lineWidth = w || 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
     c.textBaseline = 'alphabetic'; c.drawImage(bg, 0, 0, W, H);
     const sec = d.b.reduce((a, s) => a + (s.s > 0 ? s.s : 0), 0), bySec = sec > 0 && (d.b.filter((s) => s.s > 0).length * 2 >= d.b.length || !d.vol),   /* 시간으로 한 세트가 절반은 돼야 '버틴 시간'이 그날을 대표 */
       num = comma(bySec ? sec : d.vol || d.sets), what = bySec ? ['버틴 시간', '초'] : d.vol ? ['총 볼륨', 'kg'] : ['세트', '개'];
     /* 맨 위 한 줄 */
-    T((d0.getMonth() + 1) + '월 ' + d0.getDate() + '일 ' + DOW[d0.getDay()] + '요일', M, 92, 34, 700);
-    T(d.t1 - d.t0 > 60e3 ? hm(d0) + ' – ' + hm(d1) : hm(d0), W - M, 92, 34, 600, ice, 'right'); line(M, 118, W - M, 118);
+    { const w = T(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()), M, 94, 44, 700); T(DOW[d0.getDay()] + '요일', M + w + 16, 93, 27, 500, dim); }
+    T(d.t1 - d.t0 > 60e3 ? hm(d0) + ' – ' + hm(d1) : hm(d0), W - M, 94, 44, 500, ice, 'right'); line(M, 118, W - M, 118);
     /* 거대한 숫자: 아래쪽이 덤벨 뒤로 들어감 */
     const RX = 800; let px = 620; const nf = () => { c.textAlign = 'left'; c.font = px + 'px PosterNum, Impact, sans-serif'; return c.measureText(num); };
     while (nf().width > RX - M - 36 && px > 200) px -= 4;
@@ -3881,25 +3882,26 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     c.save(); c.translate(M + mt.actualBoundingBoxLeft, by); c.scale(1, vs); c.fillStyle = ice; c.fillText(num, 0, 0); c.restore();
     c.drawImage(fg, 0, 0, W, H);
     /* 오른쪽: 숫자 뜻 · 표 */
-    let y = 172; T(what[0], RX, y + 24, 34, 800); T('합계 · ' + what[1], RX, y + 64, 28, 600, dim); y += 100;
+    let y = 172; T(what[0], RX, y + 26, 36, 700); T('합계, ' + what[1], RX, y + 62, 24, 500, dim); y += 92;
     const dm = Math.round((d.t1 - d.t0) / 60000);
-    [['운동', d.rows.length + '개'], ['세트', String(d.sets)], ['시간', dm >= 60 ? Math.floor(dm / 60) + ':' + pad2(dm % 60) : dm ? dm + '분' : '—']].concat(bySec ? (d.vol ? [['볼륨', comma(d.vol) + 'kg']] : []) : sec ? [['버틴 초', comma(sec)]] : []).forEach((k) => {
-      line(RX, y, W - M, y); y += 44; T(k[0], RX, y - 8, 28, 600, dim); T(k[1], W - M, y - 8, 28, 700, ice, 'right'); y += 6;
+    [['운동', d.rows.length, ''], ['세트', d.sets, ''], ['시간', dm >= 60 ? Math.floor(dm / 60) + ':' + pad2(dm % 60) : dm || '—', dm && dm < 60 ? '분' : '']].concat(bySec ? (d.vol ? [['볼륨', comma(d.vol), 'kg']] : []) : sec ? [['버틴 시간', comma(sec), '초']] : []).forEach((k) => {
+      line(RX, y, W - M, y, 1.5); y += 50; T(k[0], RX, y - 14, 24, 500, dim); const u = k[2] ? T(k[2], W - M, y - 12, 24, 500, dim, 'right') + 5 : 0; T(String(k[1]), W - M - u, y - 12, 44, 700, ice, 'right');
     });
     line(RX, y, W - M, y);
     /* 바코드: 막대 하나 = 한 세트, 굵기 = 버틴 초(횟수) */
     y += 26; const v = d.b.map((s) => s.s > 0 ? s.s : s.r > 0 ? s.r * 4 : 20), bw = W - M - RX, gap = Math.min(6, bw * .35 / v.length), k = (bw - gap * (v.length - 1)) / v.reduce((a, x) => a + x, 0);
     let bx = RX; c.fillStyle = ice; v.forEach((q) => { c.fillRect(bx, y, Math.max(1, q * k), 74); bx += q * k + gap; });
-    T('막대 1개 = 1세트', RX, y + 108, 26, 600, dim);
+    T('막대 하나가 한 세트', RX, y + 104, 24, 500, dim);
     /* 덤벨에서 뽑은 선: 그날 가장 무거운 세트 */
     const hv = d.b.filter((s) => !isBw(s.ex) && s.w > 0).sort((a, b) => b.w - a.w)[0];
-    if (hv) { const lx = 700, ly = 690; c.fillStyle = ice; c.beginPath(); c.arc(540, 752, 7, 0, 7); c.fill(); line(540, 752, lx - 60, ly); line(lx - 60, ly, W - M, ly); T('가장 무거운 세트 ' + hv.w + 'kg', W - M, ly - 14, 28, 700, ice, 'right'); T(EX[hv.ex].name, W - M, ly + 38, 28, 600, dim, 'right'); }
+    if (hv) { const lx = 700, ly = 690; c.fillStyle = ice; c.beginPath(); c.arc(540, 752, 7, 0, 7); c.fill(); line(540, 752, lx - 60, ly); line(lx - 60, ly, W - M, ly); T(hv.w + 'kg', W - M, ly - 14, 44, 700, ice, 'right'); T('가장 무거운 세트', lx - 48, ly - 14, 24, 500, dim); T(EX[hv.ex].name, W - M, ly + 36, 27, 700, ice, 'right'); }
     /* 바닥: 운동마다 한 칸 */
-    const n = d.rows.length, cols = n > 12 ? 5 : n > 9 ? 4 : n > 4 ? 3 : 2, rows = Math.ceil(n / cols), rh = 68, cw = (W - 2 * M + 20) / cols, y0 = H - 20 - rows * rh;
+    const n = d.rows.length, cols = n > 12 ? 5 : n > 9 ? 4 : n > 4 ? 3 : 2, rows = Math.ceil(n / cols), rh = 72, cw = (W - 2 * M + 20) / cols, y0 = H - 14 - rows * rh;
     d.rows.forEach((r, i) => {
       const x = M + (i % cols) * cw, yy = y0 + Math.floor(i / cols) * rh, sm = r.xs.reduce((a, s) => a + (s.s || 0), 0), tp = Math.max(...r.xs.map((s) => s.w || 0));
-      const sub = (tp ? tp + 'kg · ' : '') + (sm ? sm + '초' : r.xs.some((s) => s.r) ? r.xs.reduce((a, s) => a + (s.r || 0), 0) + '회' : r.xs.length + '세트');
-      const fs = fitFont(c, EX[r.e].short, '700', 27, cw - 22, 20); T(EX[r.e].short, x, yy, fs, 700); T(sub, x, yy + 27, 24, 600, dim);
+      const sub = [tp ? tp + 'kg' : '', sm ? sm + '초' : r.xs.some((s) => s.r) ? r.xs.reduce((a, s) => a + (s.r || 0), 0) + '회' : r.xs.length + '세트'].filter(Boolean).join(' ');
+      let fs = 27; for (;; fs--) { c.font = '700 ' + fs + 'px ' + PF; if (c.measureText(EX[r.e].short).width <= cw - 20 || fs <= 20) break; }
+      T(EX[r.e].short, x, yy, fs, 700); T(sub, x, yy + 30, 30, 500, dim);
     });
     if (rows < 3) line(M, y0 - 44, W - M, y0 - 44);
     c.textAlign = 'left'; return cv;
