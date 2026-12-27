@@ -2155,7 +2155,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
 
   let lastSaveAt = 0;
   /* ---------- 펌핑 모드 타이머: 3초 준비(12/27 사용자) → 목표 시간까지 재고 소리 → 저장. 화면 아무 데나 누르면 거기서 끝 ---------- */
-  const RUN_PRE = 3000, RUN_SWAP = 5000, RUN_MIN = 5;
+  const RUN_PRE = 3000, RUN_SWAP = 3000, RUN_MIN = 5;
   let run = null, took = null;
   /* 나랑 대결(12/26 사용자): 같은 무게로 했던 가장 최근 기록(같은 번째 세트 우선, 한 손 운동은 같은 쪽)의 버틴 초. 없으면 0 */
   function ghostOf(ex, w, k, i) {
@@ -2199,7 +2199,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     $('runv').classList.remove('win');
     $('runGh').hidden = !run.gh; $('runGh').style.left = Math.min(100, run.gh / run.g * 100) + '%';
     $('runW').textContent = (run.w ? run.w + 'kg · ' : '') + '목표 ' + run.g + '초' + (run.gh ? ' · 지난번 ' + run.gh + '초' : (run.w ? ' · 이 무게 첫 기록' : ' · 첫 기록')); const e = $('runSide'); e.hidden = !run.side; e.textContent = run.side + (run.n > 2 ? ' ' + (run.i + 1) + '/' + run.n : ''); }
-  /* 한 손: 왼쪽 끝 → 5초 손 바꾸기 → 오른쪽은 왼쪽이 버틴 만큼만(양쪽 같게). 넥 컬: 네 방향을 3초씩 두고 이어서, 방향마다 목표 그대로 */
+  /* 한 손: 왼쪽 끝 → 3초 손 바꾸기 → 오른쪽은 왼쪽이 버틴 만큼만(양쪽 같게). 넥 컬: 네 방향을 3초씩 두고 이어서, 방향마다 목표 그대로 */
   function nextSide(sec) {
     if (run.bus && sec < run.g) { try { run.bus.disconnect(); } catch (e) {} }
     run.h.push(Math.round(sec)); run.i++; run.side = dirsOf(run.ex)[run.i]; if (!EX[run.ex].dirs) run.g = run.h[0];
