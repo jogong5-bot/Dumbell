@@ -3,3 +3,5 @@ review/ux2/shots/
 review/ux2/tmp/
 __pycache__/
 .env
+design/poster/*.png
+design/poster/*.ttf
