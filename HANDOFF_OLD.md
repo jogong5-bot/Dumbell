@@ -63,3 +63,7 @@
 - 다음 할 일: 없음(사용자가 써 보고 말하면 `loOf`·`hiOf`·`MID_K` 숫자만 고침). 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
 # ✅ 완료 — 12/12 덤벨 결과 카드 평가 멘트(`cardVerdict`·`vBreak`·`wrapT`) 배포
+
+# 끝난 것 — 12/25 덤벨 기록 0에서 다시 시작(새 칸 localStorage `dumbbell-custom-v3`·GitHub `data3.json`, 시작 무게 살짝 가볍게)
+- 다음 할 일: 없음. 예전 333세트는 data.json·`/v1/` 페이지에 그대로(사본 backup/1224/data.json, git 제외). 되돌리기: 08daa55만 git revert 뒤 푸시. 몸관리 알림은 꺼짐(아래 12/27 줄).
+
