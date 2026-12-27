@@ -362,7 +362,9 @@ body.rest-on .hero.t3::before{display:none}body.rest-on .hero.t3>.mood{margin-to
 .pill[hidden]{display:none}.pill.endp{background:var(--ink);color:#fff}.pill.endp.armed{background:#D93025}
 dialog.share{width:min(440px,calc(100% - 20px))}
 .share .shot{display:flex;justify-content:center;align-items:center;min-height:200px}
-.share .seg{margin-bottom:12px}.share .seg button{min-height:44px}
+.share .seg{margin-bottom:12px}.share .pics{display:flex;gap:8px;margin-top:12px}.share .pics[hidden]{display:none}.share .pics .btn{flex:1;min-width:0;min-height:44px}.share .pics .btn[hidden]{display:none}
+.share.poster .shot img{max-height:calc(100vh - 424px);max-height:calc(100dvh - 424px)}
+.share .seg button{min-height:44px}
 .share .shot img{display:block;max-width:100%;max-height:calc(100vh - 360px);max-height:calc(100dvh - 360px);width:auto;height:auto;border-radius:12px;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(10,40,90,.18);-webkit-touch-callout:default;user-select:auto}
 .share a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
 .done .btn{flex:none}
@@ -715,6 +717,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     <div class="sub" id="shareSub"></div>
     <div class="seg" id="shareKind" role="group" aria-label="카드 모양"><button type="button" data-kind="card" aria-pressed="true">결과 카드</button><button type="button" data-kind="poster" aria-pressed="false">포스터</button></div>
     <div class="shot" id="shareShot"></div>
+    <div class="pics" id="posterPic" hidden><button type="button" class="btn" id="picAdd">내 사진 넣기</button><button type="button" class="btn" id="picDel" hidden>덤벨로 되돌리기</button><input type="file" id="picFile" accept="image/*" hidden></div>
     <div class="btns">
       <button type="button" class="btn pri wide" id="shareGo">공유</button>
       <a class="btn wide" id="shareSave" download="dumbell.png">이미지 저장</a>
@@ -3863,13 +3866,52 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     posterKit.catch(() => { posterKit = null; });
     return posterKit;
   }
-  function drawPoster(d, bg, fg) {
+  /* 요일마다 한 색(12/28 사용자 '색을 날마다 다르게'): 흑백 밝기 0 · .35 · .7 · 1 자리의 색 */
+  const PCOL = [['050E26', '093E8C', '549EEC', 'E8F3FF'], ['1F0A03', '9A3208', 'FF8A3D', 'FFF0E2'], ['04170F', '0B5E3C', '4CC98A', 'E6FBEF'], ['12082B', '4B2A9E', 'A586F5', 'F1EBFF'],
+    ['210509', '94122A', 'F5627A', 'FFEAEE'], ['1C1202', '7E5A05', 'F0B92E', 'FFF7DF'], ['03171C', '07606E', '44C3D3', 'E4FAFD']].map((p) => p.map((h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16))));
+  function tint(src, pal) {
+    const cv = document.createElement('canvas'), w = cv.width = src.naturalWidth || src.width, h = cv.height = src.naturalHeight || src.height, c = cv.getContext('2d'); c.drawImage(src, 0, 0);
+    const im = c.getImageData(0, 0, w, h), a = im.data, at = [0, 0.35, 0.7, 1], L = [];
+    for (let v = 0; v < 256; v++) { const t = v / 255, k = t < 0.35 ? 0 : t < 0.7 ? 1 : 2, f = (t - at[k]) / (at[k + 1] - at[k]); L.push(pal[k].map((x, i) => x + (pal[k + 1][i] - x) * f)); }
+    for (let i = 0; i < a.length; i += 4) { const q = L[a[i]]; a[i] = q[0]; a[i + 1] = q[1]; a[i + 2] = q[2]; }
+    c.putImageData(im, 0, 0); return cv;
+  }
+  /* 내 사진(12/28 사용자): 그 운동에만 쓰고 이 기기에만 저장(백업에 안 올림), 새 사진이 오면 바뀜 → 다음 운동은 다시 덤벨. 흑백·대비·알갱이를 입혀 1080×1350 으로 */
+  const PICK = 'dumbbell-poster-pic', picOf = (b) => { try { const o = JSON.parse(lsGet(PICK) || 'null'); return o && o.t === b[0].ts ? o.p : ''; } catch (e) { return ''; } };
+  const loadPic = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('pic')); i.src = u; });
+  async function grayPic(file) {
+    const u = URL.createObjectURL(file);
+    try {
+      const i = await loadPic(u), W = 1080, H = 1350, k = Math.max(W / i.naturalWidth, H / i.naturalHeight), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c = cv.getContext('2d', { willReadFrequently: true }), w = i.naturalWidth * k, h = i.naturalHeight * k, oy = (H - h) * 0.3 - 170, end = Math.min(H, oy + h);   /* 얼굴이 숫자 위 빈자리에 오게 위로 올림. 아래 빈 곳은 검게 이어짐 */
+      c.fillStyle = '#fff'; c.fillRect(0, 0, W, end); c.drawImage(i, (W - w) / 2, oy, w, h);
+      const im = c.getImageData(0, 0, W, H), a = im.data, hs = new Uint32Array(256), g = new Uint8Array(W * H);
+      for (let j = 0; j < W * Math.floor(end); j++) hs[g[j] = Math.round(a[j * 4] * 0.299 + a[j * 4 + 1] * 0.587 + a[j * 4 + 2] * 0.114)]++;
+      let lo = 0, hi = 255, s = 0; while (lo < 254 && (s += hs[lo]) < g.length * 0.01) lo++; s = 0; while (hi > lo + 1 && (s += hs[hi]) < g.length * 0.01) hi--;
+      const sp = Math.max(60, hi - lo);
+      for (let j = 0; j < g.length; j++) { let t = Math.min(1, Math.max(0, (g[j] - lo) / sp)); t = (t * 0.55 + t * t * (3 - 2 * t) * 0.35) * Math.min(1, Math.max(0, (end - Math.floor(j / W)) / 320)); a[j * 4] = a[j * 4 + 1] = a[j * 4 + 2] = t * 255 + (Math.random() - 0.5) * 16; }
+      c.putImageData(im, 0, 0); return cv.toDataURL('image/jpeg', 0.8);
+    } finally { URL.revokeObjectURL(u); }
+  }
+  $('picAdd').addEventListener('click', () => $('picFile').click());
+  $('picFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0], b = cardB; e.target.value = ''; if (!f || !b) return;
+    $('picAdd').disabled = true;
+    try { const p = await grayPic(f); lsSet(PICK, JSON.stringify({ t: b[0].ts, p })); if (!picOf(b)) toast('사진을 저장할 자리가 없어요', 4200); if (cardB === b) openCard(b); }
+    catch (x) { toast('이 사진은 못 열었어요 · 다른 사진을 골라 주세요', 4200); }
+    $('picAdd').disabled = false;
+  });
+  $('picDel').addEventListener('click', () => { lsSet(PICK, ''); if (cardB) openCard(cardB); });
+  function drawPoster(d, bg0, fg0, my) {
     const W = 1080, H = 1350, M = 64, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), ice = '#E8F3FF', dim = 'rgba(232,243,255,.8)', d0 = new Date(d.t0), d1 = new Date(d.t1), hm = (x) => x.getHours() + ':' + pad2(x.getMinutes());
+    const c = cv.getContext('2d'), pal = PCOL[new Date(d.t0).getDay()], bg = tint(bg0, pal), fg = fg0 && tint(fg0, pal), ice = 'rgb(' + pal[3] + ')', dim = 'rgba(' + pal[3] + ',.8)', d0 = new Date(d.t0), d1 = new Date(d.t1), hm = (x) => x.getHours() + ':' + pad2(x.getMinutes());
     /* 작은 글자: 숫자·영문은 좁은 글꼴(PosterEn), 한글은 PosterKo. 크기는 셋(큰 값 44·이름 27·설명 24)만, 굵기는 둘만 */
     const PF = 'PosterEn,PosterKo,' + CF, T = (t, x, y, px, wt, col, al) => { c.font = (wt || 500) + ' ' + px + 'px ' + PF; c.fillStyle = col || ice; c.textAlign = al || 'left'; c.fillText(t, x, y); return c.measureText(t).width; };
     const line = (x0, y0, x1, y1, w) => { c.strokeStyle = dim; c.lineWidth = w || 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
     c.textBaseline = 'alphabetic'; c.drawImage(bg, 0, 0, W, H);
+    /* 내 사진이면 얼굴이 보이게 숫자·표를 아래로, 글자 자리는 어둡게 */
+    const DY = my ? 408 : 0;
+    if (my) { const dk = (y0, y1, a0, a1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(' + pal[0] + ',' + a0 + ')'); g.addColorStop(1, 'rgba(' + pal[0] + ',' + a1 + ')'); c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0); }; dk(0, 230, 0.8, 0); dk(430, 1000, 0, 0.72); dk(1000, H, 0.72, 0.94); }
     const sec = d.b.reduce((a, s) => a + (s.s > 0 ? s.s : 0), 0), bySec = sec > 0 && (d.b.filter((s) => s.s > 0).length * 2 >= d.b.length || !d.vol),   /* 시간으로 한 세트가 절반은 돼야 '버틴 시간'이 그날을 대표 */
       num = comma(bySec ? sec : d.vol || d.sets), what = bySec ? ['버틴 시간', '초'] : d.vol ? ['총 볼륨', 'kg'] : ['세트', '개'];
     /* 맨 위 한 줄 */
@@ -3878,13 +3920,14 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     /* 거대한 숫자: 아래쪽이 덤벨 뒤로 들어감 */
     const RX = 800; let px = 620; const nf = () => { c.textAlign = 'left'; c.font = px + 'px PosterNum, Impact, sans-serif'; return c.measureText(num); };
     while (nf().width > RX - M - 36 && px > 200) px -= 4;
-    const mt = nf(), vs = Math.min(1.3, Math.max(1, 460 / mt.actualBoundingBoxAscent)), nh = mt.actualBoundingBoxAscent * vs, by = Math.max(172 + nh, 632);
+    const mt = nf(), vs = Math.min(1.3, Math.max(1, 460 / mt.actualBoundingBoxAscent)), nh = mt.actualBoundingBoxAscent * vs, by = Math.max(172 + nh, 632) + DY;
     c.save(); c.translate(M + mt.actualBoundingBoxLeft, by); c.scale(1, vs); c.fillStyle = ice; c.fillText(num, 0, 0); c.restore();
-    c.drawImage(fg, 0, 0, W, H);
+    if (fg) c.drawImage(fg, 0, 0, W, H);
+    const hv = d.b.filter((s) => !isBw(s.ex) && s.w > 0).sort((a, b) => b.w - a.w)[0];
     /* 오른쪽: 숫자 뜻 · 표 */
-    let y = 172; T(what[0], RX, y + 26, 36, 700); T('합계, ' + what[1], RX, y + 62, 24, 500, dim); y += 92;
+    let y = 172 + DY; T(what[0], RX, y + 26, 36, 700); T('합계, ' + what[1], RX, y + 62, 24, 500, dim); y += 92;
     const dm = Math.round((d.t1 - d.t0) / 60000);
-    [['운동', d.rows.length, ''], ['세트', d.sets, ''], ['시간', dm >= 60 ? Math.floor(dm / 60) + ':' + pad2(dm % 60) : dm || '—', dm && dm < 60 ? '분' : '']].concat(bySec ? (d.vol ? [['볼륨', comma(d.vol), 'kg']] : []) : sec ? [['버틴 시간', comma(sec), '초']] : []).forEach((k) => {
+    [['운동', d.rows.length, ''], ['세트', d.sets, ''], ['시간', dm >= 60 ? Math.floor(dm / 60) + ':' + pad2(dm % 60) : dm || '—', dm && dm < 60 ? '분' : '']].concat(bySec ? (d.vol ? [['볼륨', comma(d.vol), 'kg']] : []) : sec ? [['버틴 시간', comma(sec), '초']] : []).concat(my && hv ? [['최고 무게', hv.w, 'kg']] : []).forEach((k) => {
       line(RX, y, W - M, y, 1.5); y += 50; T(k[0], RX, y - 14, 24, 500, dim); const u = k[2] ? T(k[2], W - M, y - 12, 24, 500, dim, 'right') + 5 : 0; T(String(k[1]), W - M - u, y - 12, 44, 700, ice, 'right');
     });
     line(RX, y, W - M, y);
@@ -3893,8 +3936,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     let bx = RX; c.fillStyle = ice; v.forEach((q) => { c.fillRect(bx, y, Math.max(1, q * k), 74); bx += q * k + gap; });
     T('막대 하나가 한 세트', RX, y + 104, 24, 500, dim);
     /* 덤벨에서 뽑은 선: 그날 가장 무거운 세트 */
-    const hv = d.b.filter((s) => !isBw(s.ex) && s.w > 0).sort((a, b) => b.w - a.w)[0];
-    if (hv) { const lx = 700, ly = 690; c.fillStyle = ice; c.beginPath(); c.arc(540, 752, 7, 0, 7); c.fill(); line(540, 752, lx - 60, ly); line(lx - 60, ly, W - M, ly); T(hv.w + 'kg', W - M, ly - 14, 44, 700, ice, 'right'); T('가장 무거운 세트', lx - 48, ly - 14, 24, 500, dim); T(EX[hv.ex].name, W - M, ly + 36, 27, 700, ice, 'right'); }
+    if (hv && !my) { const lx = 700, ly = 690; c.fillStyle = ice; c.beginPath(); c.arc(540, 752, 7, 0, 7); c.fill(); line(540, 752, lx - 60, ly); line(lx - 60, ly, W - M, ly); T(hv.w + 'kg', W - M, ly - 14, 44, 700, ice, 'right'); T('가장 무거운 세트', lx - 48, ly - 14, 24, 500, dim); T(EX[hv.ex].name, W - M, ly + 36, 27, 700, ice, 'right'); }
     /* 바닥: 운동마다 한 칸 */
     const n = d.rows.length, cols = n > 12 ? 5 : n > 9 ? 4 : n > 4 ? 3 : 2, rows = Math.ceil(n / cols), rh = 72, cw = (W - 2 * M + 20) / cols, y0 = H - 14 - rows * rh;
     d.rows.forEach((r, i) => {
@@ -3923,11 +3965,12 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     let cv = null;
     if (kind === 'poster') {
-      try { const k = await loadPoster(); cv = drawPoster(d, k[0], k[1]); }
+      try { const k = await loadPoster(), p = picOf(b), my = p && await loadPic(p).catch(() => null); cv = my ? drawPoster(d, my, null, true) : drawPoster(d, k[0], k[1]); }
       catch (e) { if (seq !== cardSeq) return; kind = 'card'; markKind(kind); toast('포스터 그림을 못 받았어요 · 인터넷이 연결되면 다시 눌러 주세요', 4200); }
     }
     if (seq !== cardSeq) return;
     if (!cv) cv = drawCard(d);
+    const pm = kind === 'poster', has = pm && !!picOf(b); $('posterPic').hidden = !pm; $('shareDlg').classList.toggle('poster', pm); $('picAdd').textContent = has ? '다른 사진' : '내 사진 넣기'; $('picDel').hidden = !has;
     const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
     if (seq !== cardSeq) return;
     const name = 'dumbell-' + (kind === 'poster' ? 'poster-' : '') + dstr(d0) + '.png';

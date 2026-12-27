@@ -1,14 +1,8 @@
 # ✅ 완료 — 12/28 덤벨 운동 포스터(공유 창의 [결과 카드 | 포스터], 마지막에 고른 쪽을 기억)
-- `drawPoster`·`loadPoster`. 큰 숫자 = 시간 세트가 절반 이상이면 버틴 초 합계, 아니면 총 볼륨. 바코드 막대 1개 = 1세트. 전부 그날 기록값. 그림은 `poster/`(직접 만든 3D, `design/poster/render.py` 블렌더 → `pack.py`), 큰 숫자 글꼴 Anton, 작은 글자는 Pretendard + Barlow Condensed(12/28 사용자 '세세한 폰트 너무 별로야' → 크기 셋·굵기 둘로 정리). 운동 이름을 바꾸면 `python -I design/poster/fonts.py pret barlow` 다시. 시험 `node design/poster/check.js`(기록 사본은 review/ux2/tmp/poster/d.json). 실제 아이폰 공유는 안 봄. 되돌리기: 이 커밋만 git revert 뒤 푸시.
+- `drawPoster`·`loadPoster`. 큰 숫자 = 시간 세트가 절반 이상이면 버틴 초 합계, 아니면 총 볼륨. 바코드 막대 1개 = 1세트. 전부 그날 기록값. 그림은 `poster/`(직접 만든 3D, `design/poster/render.py` 블렌더 → `pack.py`), 큰 숫자 글꼴 Anton, 작은 글자는 Pretendard + Barlow Condensed(12/28 사용자 '세세한 폰트 너무 별로야' → 크기 셋·굵기 둘로 정리). 운동 이름을 바꾸면 `python -I design/poster/fonts.py pret barlow` 다시. 시험 `node design/poster/check.js`(기록 사본은 review/ux2/tmp/poster/d.json). 요일마다 색 하나(`PCOL`, 일요일=파랑)·내 사진 넣기(`grayPic`, 그 운동에만, 이 기기 `dumbbell-poster-pic`에만 저장·백업 안 함, 숫자는 아래로 `DY`). 얼굴만 꽉 찬 사진은 턱이 숫자에 가림. 실제 아이폰 공유는 안 봄. 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
 # ✅ 완료 — 12/28 덤벨 하체(스모·루마니안)도 시간으로 + 마지막 세트 한계까지 + 버틴 초 합계로 그날 평가. 자세히 docs/review_1226.md 맨 끝
 - 이어서 [둘 다]: 스모 첫날 18→20kg(`EX.sumo.tw`), 하체 박자 4→3초(`sec`). 다음 할 일: 없음. 띄운 버튼: [루마니안 22kg로]=`EX.rdl.tw`, [박자 2초로]=`sec`. 실제 아이폰에선 안 봄. 되돌리기: 해당 커밋만 git revert 뒤 푸시.
-
-# ✅ 완료 — 12/27 덤벨 작은 운동 2·3세트 무게 백오프(8→7→6kg × 40초, 4kg 이하는 40→30→25초). `timeBo`, 자세히 docs/review_1226.md 맨 끝
-- 배포 확인함(b81f207). 다음 할 일: 없음. 띄운 버튼: [더 많이 내려 줘]=`timeBo`의 `l.w / 8`, [맨몸도 점점 짧게]=같은 함수에서 맨몸(w=0) 시간 줄이기, [둘 다]. 실제 아이폰에선 안 봄. 되돌리기: 이 커밋만 git revert 뒤 푸시.
-
-# ✅ 완료 — 12/27 덤벨 펌핑 타이머: 준비 3초, 진한 맥박 원 + 숫자가 같은 박자로 튐, 정렬 다시(왼쪽 선 하나 + 숫자는 눈으로 가운데)
-- 다음 할 일: 없음. 띄운 버튼: [맥박 더 세게]·[숫자 더 크게]=`runPulse`·`runNum` 숫자만.
 
 # ✅ 완료 — 12/26 덤벨: 한 칸씩 올리기 + 작은 운동 7개·맨몸 3개 시간 재기 + 한 손씩 좌우(6개) + 지난 나와 대결·1초 박자(목 포함) + 넥 컬 네 방향 배포(docs/review_1226.md)
 > 옮긴 옛 기록: HANDOFF_OLD.md
@@ -23,9 +17,6 @@
 
 # 끝난 것 — 12/21 몸관리 코치(디코 닥달): buy-reminder/scripts/food_nudge.py 알림 6개(09:00·11:30·15:00·20:00·00:00 마감·일 22:00 주간)를 만들었다가 12/27에 전부 끔. 단백질 130g·kcal 1900·주 5일은 파일 맨 위 상수.
 - **12/27 디코 알림 6개 전부 끔**(사용자 "몸관리 알림 다 꺼", 자정 마감 알림 답장이 시작). 다음 할 일 없음, 사용자가 말하기 전엔 다시 켜지 말 것. 되살리기: PowerShell `Get-ScheduledTask FoodNudge* | Enable-ScheduledTask`. 채팅으로 식단·몸무게 적기는 그대로 됨(식단·운동 기록·앱은 안 건드림).
-
-# ✅ 완료 — 덤벨 근비대 버전(v2) 배포 a38b27d (v1 보관 2f3d2bb). 12/20 v2 기록은 새 저장 키·data2.json, 시작 무게 v1 마지막의 90%. 접은 폰 5세트 칸은 실제로 안 봄 — 사용자가 써 보고 말하면 손봄
-- v1 = `v1/index.html`(https://jogong5-bot.github.io/Dumbell/v1/, 태그 v1-dumbbell). 같은 기록(data 브랜치) 씀.
 
 
 # ✅ 완료 — 12/12 덤벨 결과 카드 평가 멘트(`cardVerdict`·`vBreak`·`wrapT`) 배포
