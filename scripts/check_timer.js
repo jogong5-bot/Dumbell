@@ -10,7 +10,8 @@ const ok=(n,a,b)=>{const y=JSON.stringify(a)===JSON.stringify(b);console.log(y?'
 ;(async()=>{const b=await chromium.launch({channel:'chrome'}),base='http://127.0.0.1:'+sv.address().port+'/'
 const page=async(d,now,ended)=>{const c=await b.newContext({viewport:{width:382,height:660},locale:'ko-KR',timezoneId:'Asia/Seoul'}),p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(String(e)));await c.route('**/*',r=>{const u=r.request().url();u.startsWith(base)||u.startsWith('blob:')?r.continue():r.abort()})
  if(!ended)await p.clock.install({time:now});else await p.clock.setSystemTime(now)
- await p.addInitScript(([s,l])=>{if(!localStorage.getItem('dumbbell-custom-v3'))localStorage.setItem('dumbbell-custom-v3',s);if(l)localStorage.setItem('dumbbell-ended',l)},[JSON.stringify(d),ended?String(ended):'']);await p.goto(base);return{c,p,err}}
+ await p.addInitScript(([s,l])=>{if(!localStorage.getItem('dumbbell-custom-v3'))localStorage.setItem('dumbbell-custom-v3',s);if(l)localStorage.setItem('dumbbell-ended',l)},[JSON.stringify(d),ended?String(ended):'']);if(!ended)await p.addInitScript(()=>{delete window.AudioContext;delete window.webkitAudioContext})   // 진짜 시간으로 가는 소리 시계를 빼야 늘 같은 값
+ await p.goto(base);if(!ended)await p.clock.pauseAt(now+60000);return{c,p,err}}
 const T0=Date.parse('2027-01-10T10:00:00+09:00')
 // plan = 세트마다 [누르는 초 | null(안 누름)] 양손은 1개, 한 손은 왼쪽·오른쪽
 const flow=async(n,ex,plan,want)=>{const{c,p,err}=await page({...D,idx:['frog','chintuck','sumo','rdl','lateral'].indexOf(ex),sets:[],cyc:undefined,prevCyc:undefined},T0),go=ms=>p.clock.runFor(ms),tap=()=>p.evaluate(()=>document.querySelector('#runv').click())
