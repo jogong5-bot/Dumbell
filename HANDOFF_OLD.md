@@ -55,3 +55,11 @@
 - 셰이더(WebGL)는 안 쓰기로 함(계산이 이연 안 함).
 - 두 앱 기본 키(12/06): `GDEF` Gemini·`TDEF` GitHub(없을 때만 자동). TDEF = 이 PC gh 로그인 토큰(모든 저장소 권한, 사용자가 위험 알고 선택). gh 로그아웃·재로그인하면 두 앱 백업이 멈춤 → 새 토큰으로 TDEF 교체.
 - Dumbell 저장소는 공개 → `backup/*/` 올리지 말 것. `review/ux2/shots`·`tmp`는 .gitignore.
+
+# ✅ 완료 — 12/28 덤벨 불꽃 포스터(공유 창 [결과 카드 | 포스터 | 불꽃] 세 번째)
+- `drawFire`·`loadFire`, 그림 `poster/close.webp`(만들기: blender `design/poster/render.py -- close 0` → `pack.py`). 사전 17번 뼈대 + 1번 번짐, 큰 글자 = 요일+운완(`poster/big.woff2`, `fonts.py big`), 아래 칸 = 지난번 나와 대결 N승 N무 N패. 번짐 크기 = 그날 숫자 ÷ 전체에서 제일 컸던 날, 덤벨은 흑백, 작은 글자는 알갱이 위에. 사진 넣기는 없음. 시험 `node design/poster/check.js`(카드 '그대로 false'는 색 1단계 차이라 괜찮음). 실제 아이폰 공유는 안 봄. 배포 확인됨. 다음 할 일: 없음. 12/28 사용자 '제일 큰 글자 폰트가 촌스러운 것 같은데' → Paperlogy 9 Black(글꼴 창고 `../fonts` 71개 비교), 세로 늘림 12%까지. 사용자 '①+② 둘 다' → 맨 위 오늘의 한 줄(`fireLine`: 오랜만 4일↑ → 신기록 → 제일 많이 한 날 → 3·5·7·10일 연속 → 대결 결과), 불꽃 색 = 결과(`FIRE` 이김 빨강·비김 노랑·짐 파랑), 대결 계산 `fireVs`(횟수↔시간 바뀐 운동은 비교에서 뺌), 진 날도 승무패 그대로. 문구에 새 한글을 쓰면 `fonts.py big` 다시. 결과 카드는 횟수↔시간 바뀐 날을 아직 그대로 비교함(27일 바이셉 −17%). 보류: 덤벨 원판·각도를 그날 운동에 맞추기. **대기(시안 고르기)**: 글꼴 여섯 안(5번 SUNDAY 안톤 포함) 다 퇴짜. 사용자 '1번 스타일을 아예 안 쓰는 거 어떨까? 표범 있었던 그 사진 진짜 강렬하고 좋았는데' → 순수 17번으로 다시 짠 시안을 디코로 보냄(`python -I design/poster/brut/mock.py` → `out/sheet.png`): 1 표범(추천) 2 덤벨. 요일+WIN/DRAW/LOST 는 글꼴이 아니라 직접 깎은 글자(`L`), 색 = 결과(라임·노랑·파랑). 앱엔 아직 안 넣음. 고르면: 불꽃 자리를 이걸로 바꿈(`drawFire`), MON·TUE·THU·FRI 에 모자란 글자 M·H·F 깎기, 표범 사진은 CC BY-SA 2.0(Africa191.jpg, Jean-Louis Vandevivère)+눈 Eric Kilby+무늬 Faraz Sharique Ali → 저장소에 출처·같은 조건 표시. 되돌리기: 이 커밋만 git revert 뒤 푸시.
+
+# 끝난 것 — 12/24 덤벨 중간 버전 배포(3세트, 큰 운동 6~10회·작은 운동 10~15회·2회 남기기). 자세히는 CLAUDE.md 덤벨 절
+- 다음 할 일: 없음(사용자가 써 보고 말하면 `loOf`·`hiOf`·`MID_K` 숫자만 고침). 되돌리기: 이 커밋만 git revert 뒤 푸시.
+
+# ✅ 완료 — 12/12 덤벨 결과 카드 평가 멘트(`cardVerdict`·`vBreak`·`wrapT`) 배포

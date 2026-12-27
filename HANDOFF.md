@@ -1,5 +1,6 @@
-# ✅ 완료 — 12/28 덤벨 불꽃 포스터(공유 창 [결과 카드 | 포스터 | 불꽃] 세 번째)
-- `drawFire`·`loadFire`, 그림 `poster/close.webp`(만들기: blender `design/poster/render.py -- close 0` → `pack.py`). 사전 17번 뼈대 + 1번 번짐, 큰 글자 = 요일+운완(`poster/big.woff2`, `fonts.py big`), 아래 칸 = 지난번 나와 대결 N승 N무 N패. 번짐 크기 = 그날 숫자 ÷ 전체에서 제일 컸던 날, 덤벨은 흑백, 작은 글자는 알갱이 위에. 사진 넣기는 없음. 시험 `node design/poster/check.js`(카드 '그대로 false'는 색 1단계 차이라 괜찮음). 실제 아이폰 공유는 안 봄. 배포 확인됨. 다음 할 일: 없음. 12/28 사용자 '제일 큰 글자 폰트가 촌스러운 것 같은데' → Paperlogy 9 Black(글꼴 창고 `../fonts` 71개 비교), 세로 늘림 12%까지. 사용자 '①+② 둘 다' → 맨 위 오늘의 한 줄(`fireLine`: 오랜만 4일↑ → 신기록 → 제일 많이 한 날 → 3·5·7·10일 연속 → 대결 결과), 불꽃 색 = 결과(`FIRE` 이김 빨강·비김 노랑·짐 파랑), 대결 계산 `fireVs`(횟수↔시간 바뀐 운동은 비교에서 뺌), 진 날도 승무패 그대로. 문구에 새 한글을 쓰면 `fonts.py big` 다시. 결과 카드는 횟수↔시간 바뀐 날을 아직 그대로 비교함(27일 바이셉 −17%). 보류: 덤벨 원판·각도를 그날 운동에 맞추기. **대기(시안 고르기)**: 글꼴 여섯 안(5번 SUNDAY 안톤 포함) 다 퇴짜. 사용자 '1번 스타일을 아예 안 쓰는 거 어떨까? 표범 있었던 그 사진 진짜 강렬하고 좋았는데' → 순수 17번으로 다시 짠 시안을 디코로 보냄(`python -I design/poster/brut/mock.py` → `out/sheet.png`): 1 표범(추천) 2 덤벨. 요일+WIN/DRAW/LOST 는 글꼴이 아니라 직접 깎은 글자(`L`), 색 = 결과(라임·노랑·파랑). 앱엔 아직 안 넣음. 고르면: 불꽃 자리를 이걸로 바꿈(`drawFire`), MON·TUE·THU·FRI 에 모자란 글자 M·H·F 깎기, 표범 사진은 CC BY-SA 2.0(Africa191.jpg, Jean-Louis Vandevivère)+눈 Eric Kilby+무늬 Faraz Sharique Ali → 저장소에 출처·같은 조건 표시. 되돌리기: 이 커밋만 git revert 뒤 푸시.
+# ✅ 완료 — 12/28 덤벨 운동 결과 = 표범 포스터 하나(결과 카드·덤벨 포스터·불꽃·내 사진 전부 없앰)
+- 사용자 '표범으로 넣고 걍 운동 결과이거로만 나오게 다른거 다 없애'. `drawBeast`, 그림 `python -I design/poster/beast.py`, 글꼴 `python design/poster/fonts.py`, 시험 `node design/poster/check.js`(`review/ux2/tmp/poster/out_*.png`, '점 비교'는 색 1단계 차이라 괜찮음). 규칙은 CLAUDE.md. 다음 할 일: 없음. 실제 아이폰 공유는 안 봄. 보류: 진 날만 다른 동물.
+- 되돌리기: 이 커밋만 git revert 뒤 푸시. 옛 그림·만들던 코드 사본 `backup/poster_old/`(git 제외, 옛 파일은 git 기록에도 있음).
 
 # ✅ 완료 — 12/28 덤벨 타이머: 준비 3초(손 바꾸기도 3초)·맥박 진한 파란 원+숫자 같이 튐·왼쪽 선 정렬·숫자/팡/소리 박자 맞춤·작은 운동 세트마다 무게 내림
 - 팡이 숫자 바뀌는 순간에 제일 커짐, 소리 어긋남 0.047→0.008초(이어폰 0.2초 늦어도 0.005초). 백오프: 8→7→6kg(12kg은 12→10→9)·30초 미만 버티면 1kg 더·4kg 이하는 시간 40→30→25초·맨몸은 그대로. 다음 할 일: 없음. 실제 아이폰·진짜 이어폰은 안 봄. 되돌리기: 해당 커밋만 git revert 뒤 푸시.
@@ -14,10 +15,6 @@
 # 끝난 것 — 12/25 덤벨 기록 0에서 다시 시작(새 칸 localStorage `dumbbell-custom-v3`·GitHub `data3.json`, 시작 무게 살짝 가볍게)
 - 다음 할 일: 없음. 예전 333세트는 data.json·`/v1/` 페이지에 그대로(사본 backup/1224/data.json, git 제외). 되돌리기: 08daa55만 git revert 뒤 푸시. 몸관리 알림은 꺼짐(아래 12/27 줄).
 
-# 끝난 것 — 12/24 덤벨 중간 버전 배포(3세트, 큰 운동 6~10회·작은 운동 10~15회·2회 남기기). 자세히는 CLAUDE.md 덤벨 절
-- 다음 할 일: 없음(사용자가 써 보고 말하면 `loOf`·`hiOf`·`MID_K` 숫자만 고침). 되돌리기: 이 커밋만 git revert 뒤 푸시.
-
 # 끝난 것 — 12/21 몸관리 코치(디코 닥달): buy-reminder/scripts/food_nudge.py 알림 6개를 만들었다가 12/27에 전부 끔. 단백질 130g·kcal 1900·주 5일은 파일 맨 위 상수.
 - **12/27 디코 알림 6개 전부 끔**(사용자 "몸관리 알림 다 꺼"). 다음 할 일 없음, 사용자가 말하기 전엔 다시 켜지 말 것. 되살리기: PowerShell `Get-ScheduledTask FoodNudge* | Enable-ScheduledTask`. 채팅으로 식단·몸무게 적기는 그대로 됨(식단·운동 기록·앱은 안 건드림).
 
-# ✅ 완료 — 12/12 덤벨 결과 카드 평가 멘트(`cardVerdict`·`vBreak`·`wrapT`) 배포

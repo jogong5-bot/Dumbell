@@ -1,7 +1,7 @@
 # fool — 덤벨(운동)·Fool(식단) 두 앱 규칙
 
 자세히: docs/rules_detail.md (두 앱의 기능·계산식·화면 동작·데이터 필드 전부, 줄이기 전 원문). 기능을 고치기 전엔 그 절을 먼저 읽음.
-- 덤벨 절: 데이터 필드·`REAL_FROM`·예시 / 무한 사이클·바퀴 이어가기(`startLap`·`volAdvice`·`lapBound`)·돌아가기(`backBtn`) / 세트 구성·1세트 진도(`suggestAt`·`nudge`)·목표 속도 / 휴식 화면·음성·차임(`rest-alarm`) / 실수 방지 / 운동 종료·결과 카드(`cardData`·`cardVerdict`·`drawCard`)
+- 덤벨 절: 데이터 필드·`REAL_FROM`·예시 / 무한 사이클·바퀴 이어가기(`startLap`·`volAdvice`·`lapBound`)·돌아가기(`backBtn`) / 세트 구성·1세트 진도(`suggestAt`·`nudge`)·목표 속도 / 휴식 화면·음성·차임(`rest-alarm`) / 실수 방지 / 운동 종료·결과 포스터(`cardData`·`duel`·`dayLine`·`drawBeast`)
 - Fool 절: 패드 입력·★ 원통(`Drum`·`favMove`)·몸무게 오도미터 / 날짜 이동·그래프(`runStrip`·90일 고리)·🧲 자석(`MAG`) / 기록 안전 / 효과음 / 채팅 기록 / 기록 필드 / 계산(`model`·`wAM`·`coach`) / UX 2차(12-04)
 
 ## 공통
@@ -15,12 +15,11 @@
 ## 덤벨
 - 세트 1개 = `data.json` 1줄. 필드 뜻(ex·w·r·T·P·Pr·R·C·q·sk…)은 rules_detail. 추정10RM = w×(30+r)÷40.
 - 진짜 기록은 2026-11-23부터(`REAL_FROM`). 그 전 날짜는 가짜 → 앱이 예시로 바꾸고 GitHub에서 받을 때도 버림. 예시 데이터(sample)는 GitHub에 안 올림.
-- **지금 첫 화면 = 중간 버전(12/23 사용자 [중간 버전으로 바꿔 줘]: 무거우면 관절, 횟수 많으면 피로)**: 3세트, 복합 6~10·고립 10~15(5kg 이하 8부터)·초경량 8~15(`loOf`·`hiOf`), 매 세트 2회 남기기, 운동마다 `MID_TS` 뒤 첫 세션은 마지막의 95%로 새 기준(`midPending`, 세트에 R·M 표시), 24kg로도 남으면 3초 내리기. **12/24 기록 새로 시작(사용자)**: localStorage `dumbbell-custom-v3`, GitHub `data3.json`(동기화 `dumbbell-gh-sync3`), 시작 무게 = 마지막 실력의 95%(EX.start), `midPending`은 새 기록에선 안 걸림. 무거운 버전은 `v1/`(그 전 기록, `dumbbell-custom-v1`·`data.json`). 가벼운 v2는 `v2/index.html`에 보관(기록 `data2.json` 따로). 아래 줄은 v2 설명.
-- 12/20 v2 근비대(사용자): 기본 세트 복합·맨몸·초경량 4, 고립 5(`setsOf`), 횟수 8~15(RMIN·RMAX), 운동마다 처음 한 번 90% 재설정(`v2Pending`, data.v2). v1(3세트·5~12회)은 `v1/index.html`. v2 기록은 새로 시작(사용자): localStorage `dumbbell-custom-v2`, GitHub `data2.json`(동기화 `dumbbell-gh-sync2`), 시작 무게 = v1 마지막 추정10RM의 90%(EX.start). v1 기록은 `data.json` 그대로.
+- **지금 첫 화면 = 중간 버전(12/23 사용자 [중간 버전으로 바꿔 줘]: 무거우면 관절, 횟수 많으면 피로)**: 3세트, 복합 6~10·고립 10~15(5kg 이하 8부터)·초경량 8~15(`loOf`·`hiOf`), 매 세트 2회 남기기, 운동마다 `MID_TS` 뒤 첫 세션은 마지막의 95%로 새 기준(`midPending`, 세트에 R·M 표시), 24kg로도 남으면 3초 내리기. **12/24 기록 새로 시작(사용자)**: localStorage `dumbbell-custom-v3`, GitHub `data3.json`(동기화 `dumbbell-gh-sync3`), 시작 무게 = 마지막 실력의 95%(EX.start), `midPending`은 새 기록에선 안 걸림. 무거운 버전은 `v1/`(그 전 기록, `dumbbell-custom-v1`·`data.json`). 가벼운 v2는 `v2/index.html`에 보관(기록 `data2.json` 따로). v2 설명은 rules_detail 맨 끝.
 - **12/28 하체도 시간(사용자)**: 스모(20kg부터)·루마니안(24kg)은 3초 박자로 40→60초, 로우만 횟수. 목 2개를 뺀 시간 운동은 마지막 세트를 한계까지(`openSet`, 세트에 `m`=1) → 그날 평가는 버틴 초 합계를 지난번과 비교(`holdCmp`·`holdDay`). 자세히 docs/review_1226.md 맨 끝.
 - 진행: 13개 운동 무한 사이클(날짜 바뀌어도 이어서). 1세트 = 탑세트(진도 판단), 2세트부터 = 백오프(실제 결과×휴식 반영 피로 모델). 진도·목표 속도(`exRate`)·장비 한계(24kg `MAX_W`) 계산은 rules_detail.
 - 사용자 결정(12-12): 멈춤 추천·볼륨 경고는 퍼포먼스만 보고 휴식 길이는 안 봄.
-- 사용자 결정(12-12): 결과 카드 '오늘 평가'(`cardVerdict`)는 단어 말고 문장으로 풀어, 읽기만 해도 오늘이 어땠는지 알게. 냉정한 건 평가(숫자 근거)지 말투가 아님(평범한 존댓말).
+- 사용자 결정(12/28): 운동 결과는 표범 포스터 하나만(`openCard`→`drawBeast`; 예전 결과 카드·덤벨 포스터·불꽃·내 사진은 없앰). 배경색·큰 글자 = 지난번 나와 대결(이김 라임 WIN·비김 노랑 DRAW·짐 파랑 LOST·견줄 기록 없음 주황 DONE). 문구에 새 한글을 쓰면 `python design/poster/fonts.py`. 사진 출처 표시(poster/CREDITS.md·포스터 오른쪽 가장자리)는 지우지 않음.
 - 실수 방지: 세트 삭제·GitHub 연결 해제·운동 종료는 두 번 탭(3초 안).
 - 휴식 끝 음성은 미리 만든 mp3(`VOICE`) — 기계 음성 speechSynthesis는 안 씀.
 - 아이폰 함정: 상태 표시줄 색이 화면 맨 위 고정 칸에서 굳으므로 맨 위엔 고정 칸을 두지 않음, theme-color는 늘 흰색.
