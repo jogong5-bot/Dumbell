@@ -47,3 +47,11 @@
 - 결과물: 덤벨 https://jogong5-bot.github.io/Dumbell/ · Fool https://jogong5-bot.github.io/Dumbell/food/
 
 지난 기록: design/handoff_history_1212.md
+
+- 보류함: 실기기에서 바퀴 점선·알약·착지 느낌 확인, 카드 공유(카톡) 확인
+
+## 주의
+- 12/12 사용자: 지난 운동 평가 창 문구는 그대로(카드만 새 문장). 반동 의심(+10% 넘게 튄 세트 `jump`)은 카드에서 맨 먼저 판정, 그 운동은 PR에서 뺌. 멈춤 추천은 퍼포먼스만(휴식 길이 반영 안 함).
+- 셰이더(WebGL)는 안 쓰기로 함(계산이 이연 안 함).
+- 두 앱 기본 키(12/06): `GDEF` Gemini·`TDEF` GitHub(없을 때만 자동). TDEF = 이 PC gh 로그인 토큰(모든 저장소 권한, 사용자가 위험 알고 선택). gh 로그아웃·재로그인하면 두 앱 백업이 멈춤 → 새 토큰으로 TDEF 교체.
+- Dumbell 저장소는 공개 → `backup/*/` 올리지 말 것. `review/ux2/shots`·`tmp`는 .gitignore.
