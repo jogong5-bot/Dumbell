@@ -2195,6 +2195,8 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   let lastSaveAt = 0;
   /* ---------- 펌핑 모드 타이머: 3초 준비(12/27 사용자) → 목표 시간까지 재고 소리 → 저장. 화면 아무 데나 누르면 거기서 끝 ---------- */
   const RUN_PRE = 3000, RUN_SWAP = 3000, RUN_MIN = 5;
+  /* 눌러서 끝낸 세트는 폰까지 손이 가는 1초를 빼고 저장(12/28 사용자 '누른 기록은 1초 빼 줘'). 목표에서 저절로 끝난 세트는 그대로 */
+  const RUN_TAP = 1, tapT = (t) => (t >= RUN_MIN ? Math.max(RUN_MIN, t - RUN_TAP) : t), tapLag = () => (run.open ? RUN_TAP : 0);
   let run = null, took = null;
   /* 나랑 대결(12/26 사용자): 같은 무게로 했던 가장 최근 기록(같은 번째 세트 우선, 한 손 운동은 같은 쪽)의 버틴 초. 없으면 0 */
   function ghostOf(ex, w, k, i, m) {
@@ -2226,7 +2228,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       o.gain.value = 0.8; o.connect(a.destination); run.bus = o; run.a0 = a.currentTime + (run.t0 - Date.now()) / 1000; run.lag = [];
       [3, 2, 1].filter((k) => run.t0 - Date.now() > k * 1000 - 100).forEach((k) => tok(at(run.t0 - k * 1000), 660, 0, 0.09, 0.09, o));
       chime(at(run.t0), 1047, 0.16, o);
-      if (run.gh && run.gh < runEnd()) [784, 1047, 1319, 1568].forEach((f, i) => chime(at(run.t0 + run.gh * 1000) + i * 0.07, f, 0.17, o));   /* 지난번의 나를 넘는 순간 */
+      if (run.gh && run.gh < runEnd()) [784, 1047, 1319, 1568].forEach((f, i) => chime(at(run.t0 + (run.gh + tapLag()) * 1000) + i * 0.07, f, 0.17, o));   /* 지난번의 나를 넘는 순간 */
       if (soundOn) {
         const B = beatOf(run.ex);
         for (let t = 0; t < runEnd(); t += B) {
@@ -2295,8 +2297,8 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     if (run.txt !== txt) { run.txt = txt; runNum(txt); }
     const B = beatOf(run.ex), bt = EX[run.ex].beat, ph = pre ? 'pre' : B === 1 ? 'roll' : t % B < B / 2 ? 'up' : 'dn';
     $('runS').textContent = pre ? (!run.i ? '준비하세요' : EX[run.ex].dirs ? '이제 ' + run.side : '손 바꾸세요') : ph === 'roll' ? '박자에 맞춰 팍! 팍!' : bt[ph === 'up' ? 0 : 1];
-    if (!pre && !run.won && run.gh && run.gh < runEnd() && t >= run.gh + (run.open ? 1 : 0)) { run.won = true; $('runv').classList.add('win'); buzz([40, 40, 80]); }
-    $('runH').textContent = run.won ? '지난번의 나를 넘었어요! +' + Math.max(1, Math.ceil(t - run.gh)) + '초' : pre ? (run.i ? '화면을 누르면 바로 시작' : '화면을 누르면 취소') : run.open ? '자세가 무너지기 직전에 화면을 누르세요' : '힘이 빠지면 화면 아무 데나 누르세요';
+    if (!pre && !run.won && run.gh && run.gh < runEnd() && t >= run.gh + (run.open ? 1 : 0) + tapLag()) { run.won = true; $('runv').classList.add('win'); buzz([40, 40, 80]); }
+    $('runH').textContent = run.won ? '지난번의 나를 넘었어요! +' + Math.max(1, Math.ceil(t - run.gh - tapLag())) + '초' : pre ? (run.i ? '화면을 누르면 바로 시작' : '화면을 누르면 취소') : run.open ? '자세가 무너지기 직전에 화면을 누르세요' : '힘이 빠지면 화면 아무 데나 누르세요';
     $('runBar').style.transform = 'scaleX(' + (pre ? 0 : Math.min(1, t / run.bar)).toFixed(3) + ')';
   }
   function endRun(sec, full) {
@@ -2311,11 +2313,11 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
   $('runv').addEventListener('click', () => {
     if (!run || Date.now() - (run.t0 - preOf(run)) < 500) return;
     const t = runT();
-    if (run.i < run.n - 1 && t >= RUN_MIN) { nextSide(t); return; }
+    if (run.i < run.n - 1 && t >= RUN_MIN) { nextSide(tapT(t)); return; }
     if (run.i && t < 0) {   /* 손을 빨리 바꿨으면 바로 시작 */
       if (run.bus) { try { run.bus.disconnect(); } catch (e) {} } run.t0 = Date.now(); runSound(); drawRun(); return; }
     if (run.i && t < RUN_MIN) return;   /* 다음 쪽 시작 직후 잘못 누르면 무시(앞쪽 기록이 날아가지 않게) */
-    endRun(t, false);
+    endRun(tapT(t), false);
   });
   document.addEventListener('keydown', (e) => { if (run) { e.preventDefault(); if ((e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') && !e.repeat) $('runv').click(); } }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) drawRun(); });
@@ -3590,7 +3592,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
       const tv = trend(e).ev, missOf = (s) => !!s && !s.C && !s.R && typeof s.T === 'number' && e10(s.w, s.r) < s.T - 1e-6;
       return { e, xs, top, hold, dvTop, dv: dvTop !== null ? dvTop : avgOf(dvBo), rm, kind: tv.kind, jump, miss2: missOf(top) && missOf(prev),
         chg: hold ? (hold.kind === 'first' ? null : hold.good ? hold.pct : 0) : top && prev && !top.R && (prev.s > 0) === (top.s > 0) /* 횟수↔시간으로 바뀐 날은 견줄 수 없음 */ ? pct(rm, e10(prev.w, prev.r)) : null,
-        pr: isT(e) ? pm.length >= 2 && mx.s > Math.max(...pm) : !jump && best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
+        pr: isT(e) ? pm.length >= 2 && mx.s > Math.max(...pm) + T_TOL /* 3초 이상 늘어야 신기록(12/28 사용자): 늦게 누른 것과 구분 */ : !jump && best0 > 0 && !(top && (top.R || top.C)) && bestNow > best0 + 1e-9,
         tag: hold && hold.kind === 'first' ? '첫 기록' : top && top.R ? '기준 재설정' : top && !prev ? '첫 기록' : !top ? '이어서' : '',
         wk: typeof tv.wk === 'number' && tv.kind !== 'fast' && tv.kind !== 'cap' ? tv.wk : null };
     });

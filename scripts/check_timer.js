@@ -1,0 +1,21 @@
+// 시간 재기 시험: 누른 기록 1초 빼기 + 신기록 3초 문턱. node scripts/check_timer.js
+const path=require('path'),os=require('os'),fs=require('fs'),http=require('http')
+const npx=path.join(os.homedir(),'AppData/Local/npm-cache/_npx'),dirs=[path.join(os.homedir(),'AppData/Roaming/npm/node_modules'),...(fs.existsSync(npx)?fs.readdirSync(npx).map(d=>path.join(npx,d,'node_modules')):[])]
+let chromium;for(const d of dirs)for(const n of ['playwright-core','playwright'])if(!chromium)try{chromium=require(path.join(d,n)).chromium}catch(e){}
+const R=path.join(__dirname,'..'),O=path.join(R,'review/ux2/tmp/poster/'),D=JSON.parse(fs.readFileSync(O+'d.json','utf8'))
+const TY={'.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'}
+const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TY[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(0)
+// 가짜 시계로 스모 세 세트: 1세트 저절로 40초 · 2세트 38초에 누름 → 37 · 3세트(한계까지) 50.2초에 누름 → 49. 그 뒤 신기록 문턱(+2초 아님, +3초 맞음)
+const ok=(n,a,b)=>{const y=JSON.stringify(a)===JSON.stringify(b);console.log(y?'통과':'실패',n,JSON.stringify(a),y?'':'기대 '+JSON.stringify(b));if(!y)process.exitCode=1}
+;(async()=>{const b=await chromium.launch({channel:'chrome'}),base='http://127.0.0.1:'+sv.address().port+'/'
+const page=async(d,now,ended)=>{const c=await b.newContext({viewport:{width:382,height:660},locale:'ko-KR',timezoneId:'Asia/Seoul'}),p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(String(e)));await c.route('**/*',r=>{const u=r.request().url();u.startsWith(base)||u.startsWith('blob:')?r.continue():r.abort()})
+ if(!ended)await p.clock.install({time:now});else await p.clock.setSystemTime(now)
+ await p.addInitScript(([s,l])=>{if(!localStorage.getItem('dumbbell-custom-v3'))localStorage.setItem('dumbbell-custom-v3',s);if(l)localStorage.setItem('dumbbell-ended',l)},[JSON.stringify(d),ended?String(ended):'']);await p.goto(base);return{c,p,err}}
+const T0=Date.parse('2027-01-10T10:00:00+09:00')
+await Promise.all([(async()=>{const{c,p,err}=await page({...D,idx:2,sets:[],cyc:undefined,prevCyc:undefined},T0),go=ms=>p.clock.runFor(ms),sets=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dumbbell-custom-v3')).sets.map(s=>[s.ex,s.s,s.m||0]))
+ await go(1500);const start=async()=>{await go(2000);await p.evaluate(()=>document.querySelector('#kGo').click())},tap=()=>p.evaluate(()=>document.querySelector('#runv').click())
+ await start();await go(44000);await start();await go(41000);await tap();await go(2000);await start();await go(53200);const h=await p.locator('#runH').innerText();await tap();await go(1500)
+ ok('저장된 초',await sets(),[['sumo',40,0],['sumo',37,0],['sumo',49,1]]);ok('오류',err,[]);await c.close()})(),
+ ...[[44,false],[45,false],[46,true],[47,true]].map(async([last,want])=>{const S=[];[[1,43],[3,42],[5,last]].forEach(([d,m])=>[40,40,m].forEach((s,i)=>S.push({id:'t'+d+i,ex:'sumo',date:'2027-01-0'+d,ts:Date.parse('2027-01-0'+d+'T10:00:00+09:00')+i*120000,w:20,r:10,s,g:40,...(i===2?{m:1}:{})})))
+ const l=S[8].ts,{c,p,err}=await page({...D,sets:S},l+60000,l);await p.waitForTimeout(500);await p.click('#endBtn');await p.waitForSelector('#shareShot img');ok('최고 43초 뒤 '+last+'초 신기록?',/최고 기록/.test(await p.locator('#shareSay').innerText()),want);ok('오류',err,[]);await c.close()})])
+await b.close();sv.close()})().catch(e=>{console.error(e);process.exit(1)})
