@@ -1,10 +1,10 @@
-"""운동 포스터 배경(덤벨, 바닥에 붙은 낮은 각도). 실행: blender -b --factory-startup -P render.py -- <시험 1|완성 0>
+"""운동 포스터 배경(덤벨, 바닥에 붙은 낮은 각도). 실행: blender -b --factory-startup -P render.py -- <시험 1|완성 0>   (앞에 close 를 붙이면 '타오르는 포스터'용 바짝 찍은 덤벨만 close.png)
 → full.png(전체) + mask.png(덤벨만 불투명). pack.py 가 앱에 넣을 작은 파일로 만듦."""
 import bpy, math, random, sys
 from pathlib import Path
 from mathutils import Vector
 OUT = Path(__file__).resolve().parent
-test = sys.argv[-1] == "1"
+test = sys.argv[-1] == "1"; CLOSE = "close" in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 random.seed(4)
@@ -69,6 +69,26 @@ for j in range(L):
 me = bpy.data.meshes.new("grip"); me.from_pydata(v, [], f); me.materials.append(STEEL); me.shade_smooth()
 o = bpy.data.objects.new("grip", me); sc.collection.objects.link(o); o.parent = root; parts.append(o)
 root.location = (0, 0, 1.0); root.rotation_euler = (0, 0, math.radians(57))
+
+if CLOSE:      # 스타일 사전 17번(거친 흑백·화면 밖으로 잘림): 바닥·배경 없이 덤벨만, 옆에서 세게 치는 빛
+    def area(loc, tgt, size, sy, power):
+        d = bpy.data.lights.new("a", "AREA"); d.shape = "RECTANGLE"; d.size = size; d.size_y = sy; d.energy = power
+        o = bpy.data.objects.new("a", d); sc.collection.objects.link(o); o.location = loc
+        o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    root.rotation_euler = (math.radians(0), math.radians(-20), math.radians(50))
+    area((3.6, -1.2, 4.2), (0, -.6, 1), .7, 3, 900)
+    area((-4.2, -1.5, 3.0), (0, -.6, 1), .6, 3.5, 700)
+    area((3.5, 3.0, 1.5), (0, 0, 1), .8, 4, 900)
+    area((-1.0, -6, 1.2), (0, -1, 1), 1.4, 1.4, 130)
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.01, .01, .01, 1)
+    cd = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", cd); sc.collection.objects.link(cam); sc.camera = cam
+    cam.location = (.15, -3.4, .45); cd.lens = 43; cd.sensor_fit = "HORIZONTAL"
+    cam.rotation_euler = (Vector((.10, 0, 1.0)) - cam.location).to_track_quat("-Z", "Y").to_euler(); cd.shift_x = .045; cd.shift_y = .20
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True; sc.cycles.samples = 24 if test else 128
+    sc.render.resolution_x, sc.render.resolution_y = 1080, 1350; sc.render.resolution_percentage = 40 if test else 100
+    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - High Contrast"; sc.view_settings.exposure = .4
+    sc.render.film_transparent = True; sc.render.image_settings.color_mode = "RGBA"
+    sc.render.filepath = str(OUT / ("t_close.png" if test else "close.png")); bpy.ops.render.render(write_still=True); sys.exit()
 
 env = []
 bpy.ops.mesh.primitive_plane_add(size=60); fl = bpy.context.object; fl.data.materials.append(FLOOR); env.append(fl)

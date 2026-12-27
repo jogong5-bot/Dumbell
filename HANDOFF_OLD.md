@@ -37,3 +37,8 @@
 
 # ✅ 완료 — 덤벨 근비대 버전(v2) 배포 a38b27d (v1 보관 2f3d2bb). 12/20 v2 기록은 새 저장 키·data2.json, 시작 무게 v1 마지막의 90%. 접은 폰 5세트 칸은 실제로 안 봄 — 사용자가 써 보고 말하면 손봄
 - v1 = `v1/index.html`(https://jogong5-bot.github.io/Dumbell/v1/, 태그 v1-dumbbell). 같은 기록(data 브랜치) 씀.
+
+
+## 자동으로 옮김 2026-12-28 (HANDOFF.md 가 3000자를 넘어서)
+[✅ 완료 — 12/28 덤벨 운동 포스터(공유 창의 [결과 카드 | 포스터], 마지막에 고른 쪽을 기억)]
+- `drawPoster`·`loadPoster`. 큰 숫자 = 시간 세트가 절반 이상이면 버틴 초 합계, 아니면 총 볼륨. 바코드·아래 운동 목록은 뺌(사용자 '둘 다'), 그 자리만큼 덤벨을 키움(`ZB`). 전부 그날 기록값. 그림은 `poster/`(직접 만든 3D, `design/poster/render.py` 블렌더 → `pack.py`), 큰 숫자 글꼴 Anton, 작은 글자는 Pretendard + Barlow Condensed(12/28 사용자 '세세한 폰트 너무 별로야' → 크기 셋·굵기 둘로 정리, '작은 글자 더 줄여' → 34·21·19px). 운동 이름을 바꾸면 `python -I design/poster/fonts.py pret barlow` 다시. 시험 `node design/poster/check.js`(기록 사본은 review/ux2/tmp/poster/d.json). 요일마다 색 하나(`PCOL`, 일요일=파랑)·내 사진 넣기(`grayPic`, 그 운동에만, 이 기기 `dumbbell-poster-pic`에만 저장·백업 안 함, 숫자·표는 맨 아래로). 얼굴만 꽉 찬 사진은 턱이 숫자에 가림. 실제 아이폰 공유는 안 봄. 되돌리기: 이 커밋만 git revert 뒤 푸시.

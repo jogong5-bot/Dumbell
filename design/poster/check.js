@@ -5,7 +5,9 @@ let chromium;for(const d of dirs)for(const n of ['playwright-core','playwright']
 const R=path.join(__dirname,'../..'),O=path.join(R,'review/ux2/tmp/poster/'),D=JSON.parse(fs.readFileSync(O+'d.json','utf8'))
 const TY={'.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'}
 const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TY[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(0)
-const cases={d27:s=>s.date==='2026-12-27',d26:s=>s.date==='2026-12-26',d24:s=>s.date==='2026-12-24',one:s=>s.date==='2026-12-24'&&s===D.sets.find(x=>x.date==='2026-12-24')}
+// small: 27일 앞 5세트만 다음 날에 한 척 = 살살 한 날(불꽃이 작아야 함)
+D.sets.push(...D.sets.filter(s=>s.date==='2026-12-27').slice(0,5).map(s=>({...s,ts:s.ts+864e5,date:'2026-12-28'})))
+const cases={small:s=>s.date==='2026-12-28',d27:s=>s.date==='2026-12-27',d26:s=>s.date==='2026-12-26',d24:s=>s.date==='2026-12-24',one:s=>s.date==='2026-12-24'&&s===D.sets.find(x=>x.date==='2026-12-24')}
 ;(async()=>{const b=await chromium.launch({channel:'chrome'}),base='http://127.0.0.1:'+sv.address().port+'/'
 await Promise.all(Object.entries(cases).map(async([n,f])=>{
  const day=D.sets.filter(f),last=day[day.length-1].ts,sets=n==='one'?day:D.sets.filter(s=>s.ts<=last)
@@ -28,6 +30,9 @@ await Promise.all(Object.entries(cases).map(async([n,f])=>{
   await p.reload();await p.waitForTimeout(900);await p.locator('#endBtn').click();await p.waitForTimeout(900);console.log('다시 열어도 내 사진',await p.locator('#picDel').isVisible(),'저장 크기',await p.evaluate(()=>localStorage.getItem('dumbbell-poster-pic').length))
   await p.click('#picDel');await p.waitForTimeout(900);const B2=await save('운동 포스터');fs.writeFileSync(O+n+'_back.png',B2);console.log('되돌림',B.equals(B2)||'점 비교 필요',await p.locator('#picAdd').innerText())
   await p.setInputFiles('#picFile',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('no')});await p.waitForTimeout(400);console.log('깨진 사진 →',await p.locator('#toast').innerText().catch(()=>'?'),await p.locator('#shareShot img').count())}
+ await p.click('[data-kind=fire]');const F=await save('불꽃 포스터');fs.writeFileSync(O+n+'_fire.png',F);if(n==='d27'){await p.waitForTimeout(300);await p.screenshot({path:O+'dlg_fire.png'})}
+ await p.click('[data-kind=card]');await p.click('[data-kind=fire]');console.log(n,'불꽃: 다시 열어도 같음',F.equals(await save('불꽃 포스터')),'사진 단추 숨김',!(await p.locator('#posterPic').isVisible()),await p.locator('#shareSave').getAttribute('download'))
+ await p.click('[data-kind=poster]');await save('운동 포스터')
  const over=await p.evaluate(()=>{const d=document.querySelector('#shareDlg');return[d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]})
  await p.click('[data-kind=card]');const A2=await save('운동 결과 카드')
  for(let i=0;i<3;i++){await p.click('[data-kind=poster]');await p.click('[data-kind=card]')}await p.click('[data-kind=poster]');await p.waitForTimeout(1200)
