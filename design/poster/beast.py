@@ -1,12 +1,12 @@
-"""표범 결과 포스터(스타일 사전 17번)에 앱이 쓰는 그림 셋을 만듦. python -I design/poster/beast.py → poster/{beast,fur,words}.webp
-beast = 흑백으로 눌러 자리까지 맞춘 표범(투명), fur = 무늬 칸(흑백, 앱이 결과 색을 곱함), words = 깎은 글자(글꼴 아님) 열한 낱말을 240px 씩 쌓은 것(오른쪽 맞춤)
+"""표범 결과 포스터(스타일 사전 17번)에 앱이 쓰는 그림 셋을 만듦. python -I design/poster/beast.py → poster/{beast,fur,result}.webp
+beast = 흑백으로 눌러 자리까지 맞춘 표범(투명), fur = 무늬 칸(흑백, 앱이 결과 색을 곱함), result = 깎은 글자(글꼴 아님) 결과 낱말 다섯을 440px 씩 쌓은 것(오른쪽 맞춤)
 표범·무늬 원본 design/poster/src/*.webp = 12/28 AI로 새로 그린 그림(틱톡·남의 사진 안 씀, poster/CREDITS.md)"""
 from pathlib import Path
 import numpy as np, cv2
 from PIL import Image, ImageDraw
 H=Path(__file__).resolve().parent;A=H/'src';O=H.parents[1]/'poster'
 W,HH=1080,1350;C,SL=26,12;rng=np.random.default_rng(3)
-WORDS=['SUN','MON','TUE','WED','THU','FRI','SAT','WIN','DRAW','LOST','DONE','BEST'];BOX={'WIN':490,'DRAW':500,'LOST':462,'DONE':490,'BEST':470}
+WORDS=['WIN','DRAW','LOST','DONE','BEST'];BOX={'WIN':500,'DRAW':530,'LOST':500,'DONE':520,'BEST':500}
 def bx(x0,y0,x1,y1,c='abcd',k=C):   # 모서리 깎은 네모: a 왼위 b 오위 c 오아 d 왼아
     p=[];p+=[(x0,y0+k),(x0+k,y0)] if 'a' in c else [(x0,y0)];p+=[(x1-k,y0),(x1,y0+k)] if 'b' in c else [(x1,y0)]
     p+=[(x1,y1-k),(x1-k,y1)] if 'c' in c else [(x1,y1)];p+=[(x0+k,y1),(x0,y1-k)] if 'd' in c else [(x0,y1)];return p
@@ -29,7 +29,7 @@ def L(ch,h):   # (폭, 채울 것, 파낼 것)
     if ch=='H':return w,[r(0,0,w,h)],[r(m-s,0,m+s,h*.36),r(m-s,h*.64,m+s,h)]
     if ch=='F':return 128,[r(0,0,128,t),r(0,0,86,h),r(0,h*.42,118,h*.42+t*.9)],[]
 
-def word(t,w,h=236,CW=552,CH=240):
+def word(t,w,h=430,CW=552,CH=440):
     G=[globals()['L'](c,h) for c in t];gap=9;k=(w-gap*(len(t)-1))/sum(g[0] for g in G);im=Image.new('L',(CW*3,CH*3));g=ImageDraw.Draw(im);x=CW-4-w
     for wd,f,c in G:
         for q,v in[(f,255),(c,0)]:
@@ -39,7 +39,7 @@ def word(t,w,h=236,CW=552,CH=240):
     return np.clip((cv2.GaussianBlur(m,(0,0),1.5)-.5+.022*r)*4+.5,0,1)
 def alpha(a,rgb=0):
     z=np.zeros(a.shape+(4,),'uint8');z[...,:3]=rgb;z[...,3]=(a*255).round();return Image.fromarray(z)
-alpha(np.concatenate([word(t,BOX.get(t,474)) for t in WORDS]),(15,14,13)).save(O/'words.webp',quality=80,method=6)
+alpha(np.concatenate([word(t,BOX[t]) for t in WORDS]),(15,14,13)).save(O/'result.webp',quality=80,method=6)
 def animal(src,out,fsrc,fout):
     im=Image.open(A/src).convert('RGB').resize((W,HH),Image.LANCZOS);l=np.asarray(im.convert('L'),'float32')
     m=np.zeros((HH+2,W+2),'uint8')      # 밋밋한 밝은 배경을 구석에서부터 번져 지움. 이빨은 밝아도 안쪽이라 남음
