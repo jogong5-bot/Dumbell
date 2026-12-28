@@ -581,6 +581,7 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
 .sync .step button{background:#fff}
 .step .val{width:72px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!important}
 </style>
 <style>/* unslop: 반복 애니메이션 끔, 작은 글씨 자간 0 */.addk::after,.k.hint svg,.mood>i,.today>i,.water .wave{animation:none!important}.vlab span,.today b,.rlbl small,.rlbl b{letter-spacing:0!important}</style>
 </head>
@@ -2923,9 +2924,12 @@ body.rest-alarm #nums{animation:numBeat 1.1s ease-out infinite}
     else if (syncAt) { const d = new Date(syncAt); st.textContent = '마지막 저장 ' + md(dstr(d)) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
     else st.textContent = '연결됨';
   }
-  $('tokSave').addEventListener('click', () => {
-    const v = $('tokIn').value.trim(); if (!v) return;
-    lsSet(TOKK, v); $('tokIn').value = ''; syncErr = ''; showSync(); sync(true);
+  /* 틀리면 흔들기(움직임 11): 360ms, 움직임 줄이기면 안 흔듦 */
+  const shakeNo = el => { el.setAttribute('aria-invalid', 'true'); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); if (!REDUCED()) el.animate({ translate: ['0px', '-10px', '10px', '-6px', '6px', '-3px', '0px'] }, { duration: 360 }); el.focus(); };
+  $('tokSave').addEventListener('click', async () => {
+    const i = $('tokIn'), v = i.value.trim(); if (!v) { $('syncStat').textContent = '토큰을 넣어 주세요'; return shakeNo(i); }
+    lsSet(TOKK, v); i.value = ''; syncErr = ''; showSync(); await sync(true);
+    if (syncErr.startsWith('토큰') && lsGet(TOKK) === v) { lsSet(TOKK, ''); syncErr = ''; showSync(); $('syncStat').textContent = '토큰이 맞지 않아요'; i.value = v; shakeNo(i); }   /* 틀린 토큰은 칸을 다시 열어 고치게 */
   });
   $('syncNow').addEventListener('click', async () => { await sync(true); toast(syncErr ? 'GitHub 저장 실패: ' + syncErr : 'GitHub에 저장했어요'); });
   let offArm = 0, offT = 0;

@@ -255,6 +255,7 @@ dialog.sheet[open]::backdrop{opacity:1;transition:opacity .26s cubic-bezier(.2,.
 #toast{position:fixed;left:50%;bottom:calc(var(--pad) + 40px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:10;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{color:#FFB27F;font-weight:600;white-space:nowrap;min-height:44px;padding:0 6px;margin:-12px -6px -12px 0}
+input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!important}
 </style>
 </head>
 <body>
@@ -1797,7 +1798,9 @@ $('gRng').addEventListener('input', () => { setGoal(+$('gRng').value); sfx('tick
 const setWarn = (m) => { const e = $('setWarn'); e.textContent = m; e.hidden = !m; };
 $('sGpk').addEventListener('change', () => { const v = nn($('sGpk').value); setWarn(!(v >= 0.8 && v <= 3.5) ? '단백질은 0.8~3.5 사이로 적어 주세요 — 기본 1.8로 뒀어요' : ''); cfg.gpk = v >= 0.8 && v <= 3.5 ? v : 1.8; saveCfg(); renderSet(); render(); });
 $('sT0').addEventListener('change', () => { const v = nn($('sT0').value); setWarn($('sT0').value !== '' && !(v >= 1000 && v <= 6000) ? '소모량은 1,000~6,000 사이로 적어 주세요 — 자동으로 뒀어요' : ''); cfg.tdee0 = v >= 1000 && v <= 6000 ? Math.round(v) : 0; saveCfg(); renderSet(); render(); });
-$('sKeyOk').addEventListener('click', () => { const v = $('sKey').value.trim(); if (!v) return; lsSet(AIK, v); $('sKey').value = ''; renderSet(); toast('AI 키를 저장했어요'); });
+/* 틀리면 흔들기(움직임 11): 360ms, 움직임 줄이기면 안 흔듦 */
+const shakeNo = el => { el.setAttribute('aria-invalid', 'true'); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); if (!REDUCED()) el.animate({ translate: ['0px', '-10px', '10px', '-6px', '6px', '-3px', '0px'] }, { duration: 360 }); el.focus(); };
+$('sKeyOk').addEventListener('click', () => { const v = $('sKey').value.trim(); if (!v) { toast('키를 넣어 주세요'); return shakeNo($('sKey')); } lsSet(AIK, v); $('sKey').value = ''; renderSet(); toast('AI 키를 저장했어요'); });
 $('sKeyOff').addEventListener('click', () => { lsSet(AIK, ''); renderSet(); toast('AI 키를 지웠어요'); });
 $('sClose').addEventListener('click', () => $('set').close());
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
@@ -1899,8 +1902,11 @@ function showSync(busy) {
 }
 $('sTokOk').addEventListener('click', async () => {
   const v = $('sTok').value.trim();
-  if (!lsGet(TOKK)) { if (!v) return; lsSet(TOKK, v); $('sTok').value = ''; }
-  await sync(true); toast(syncErr ? 'GitHub 저장 실패: ' + syncErr : 'GitHub에 저장했어요');
+  const fresh = !lsGet(TOKK);
+  if (fresh) { if (!v) { toast('토큰을 넣어 주세요'); return shakeNo($('sTok')); } lsSet(TOKK, v); $('sTok').value = ''; }
+  await sync(true);
+  if (fresh && syncErr.startsWith('토큰') && lsGet(TOKK) === v) { lsSet(TOKK, ''); syncErr = ''; showSync(); $('sTok').value = v; shakeNo($('sTok')); return toast('토큰이 맞지 않아요'); }   /* 틀린 토큰은 칸을 다시 열어 고치게 */
+  toast(syncErr ? 'GitHub 저장 실패: ' + syncErr : 'GitHub에 저장했어요');
 });
 $('syncB').addEventListener('click', () => { if (syncErr && !syncErr.startsWith('저장 실패')) { renderSet(); $('set').showModal(); } else sync(false); });
 window.addEventListener('online', () => queueSync(0));   /* 인터넷이 돌아오면 바로 다시 */
