@@ -1,3 +1,6 @@
+# ⏸ 배포 대기 — 12/29 운동 화면 패드의 되돌리기·목록 단추에 글자 붙임(식단 화면과 같게)
+- index.html `.kl`. 네 화면·check_again·check_timer 통과. **아직 안 올림**: 앞 커밋(음성 안내 9dd5706)도 안 올라가 있어 같이 나감 → `git push dumbell master:main`. 되돌리기: 이 커밋만 git revert.
+
 # ✅ 완료 — 12/29 덤벨 음성 안내: 지하철 안내 방송 같은 여자 목소리로 인사부터 종료까지(문장 282개), 목록 창에 '음성 안내' 켜고 끄기
 - 자세히 CLAUDE.md 덤벨 '음성 안내'. 시험 `node scripts/check_voice.js`. 진짜 아이폰에선 안 들어 봄. 다음 할 일: 없음. 띄운 버튼: [말 좀 줄여 줘]=`runVoice`의 breath·form·more·good 과 `talk`의 tip 빼기 / [남자 목소리로]=`scripts/voice.py` VOICE 바꿔 다시 받기(약 4,500자). 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
