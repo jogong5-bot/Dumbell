@@ -695,6 +695,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       <div class="step"><label>운동 사이</label><div class="ctl"><button type="button" data-rs="ex-" aria-label="운동 사이 휴식 15초 줄이기">−</button><span class="val" id="rsEx"></span><button type="button" data-rs="ex+" aria-label="운동 사이 휴식 15초 늘리기">+</button></div></div>
     </div>
     <div class="snd"><b>효과음</b><button type="button" class="link" id="sndTog" aria-pressed="true">켜짐</button></div>
+    <div class="snd"><b>음성 안내</b><button type="button" class="link" id="voTog" aria-pressed="true">켜짐</button></div>
     <div class="btns">
       <button type="button" class="btn" id="bkSave">백업 저장</button>
       <button type="button" class="btn" id="bkLoad">백업 불러오기</button>
@@ -1533,6 +1534,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       if (!REDUCED() && !rep) ['ctx', 'hero'].forEach((id) => { const el = $(id); if (el.animate) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: padRoll ? 60 : 220, easing: 'ease-out' }); });
     }
     if (!quiet) { buzz(12); sfx('nav'); }
+    say([], true, vQ ? 60 : 450);
   }
   function goStep(d, dx) { flushSwap(); goIdx(data.idx + d, d < 0 ? 'prev' : 'next', dx); }
 
@@ -2205,7 +2207,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     if (act === 'r-') cur.r = isT(curEx()) ? Math.max(10, clampR(cur.r - 5)) : clampR(cur.r - 1);
     if ((isW ? cur.w : cur.r) === before) { restart($('pad'), 'edge'); buzz([15, 40, 15]); sfx('edge'); return false; }
     buzz(isW ? 14 : 6); sfx(padSfx(act));
-    syncInputs(act); fitNums();
+    syncInputs(act); fitNums(); say([isW ? kgK(curEx()) : goalK()], false, 600); vQ && (vQ.lead = vQ.lead.slice(-1));
     const sg = suggest(curEx()), n = doneCount(curEx());
     wIn.classList.toggle('up', sg.kind === 'up' && cur.w === sg.w && n === 0);
     $('kWup').classList.toggle('hint', sg.kind === 'up' && cur.w < sg.w && n === 0);
@@ -2265,7 +2267,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       const o = a.createGain(), at = (ms) => a.currentTime + Math.max(0, (ms - Date.now()) / 1000);
       o.gain.value = 0.8; o.connect(a.destination); run.bus = o; run.a0 = a.currentTime + (run.t0 - Date.now()) / 1000; run.lag = [];
       [3, 2, 1].filter((k) => run.t0 - Date.now() > k * 1000 - 100).forEach((k) => tok(at(run.t0 - k * 1000), 660, 0, 0.09, 0.09, o));
-      chime(at(run.t0), 1047, 0.16, o);
+      chime(at(run.t0), 1047, 0.16, o); runVoice(o);
       if (run.ov) [3, 2, 1].forEach((k) => tok(at(run.t0 + (runEnd() - k) * 1000), 880, 0, 0.12, 0.12, o));   /* 곧 목표만큼만 저장됨 → 아직 하고 있으면 누르라고 */
       if (run.gh && run.gh < runEnd()) [784, 1047, 1319, 1568].forEach((f, i) => chime(at(run.t0 + ghAt() * 1000) + i * 0.07, f, 0.17, o));   /* 지난번의 나를 넘는 순간 */
       if (soundOn) {
@@ -2279,7 +2281,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     } catch (e) {}
   }
   function startRun() {
-    commitInputs(); if (rest) stopRest(); audio();
+    commitInputs(); if (rest) stopRest(); audio(); hush(); vHi = true;
     const ex = curEx();
     run = { ex, w: cur.w, g: cur.r, t0: Date.now() + RUN_PRE, sk: 0, i: 0, h: [], side: dirsOf(ex)[0] };
     run.g0 = run.g; run.n = dirsOf(ex).length; run.m = run.open = openSet(ex); run.ov = isM(ex) && !run.open && !EX[ex].dirs;   /* 네 번 이어 하는 운동은 목표에서 저절로 다음으로 */
@@ -2346,7 +2348,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     const r = run; if (!r) return;
     clearInterval(r.iv); run = null; $('runv').hidden = true;
     if (!full && r.bus) { try { r.bus.disconnect(); } catch (e) {} }   /* 일찍 끝나면 예약한 소리도 멈춤 */
-    if (!(sec >= RUN_MIN)) { render(); toast('취소했어요 · 저장 안 함'); return; }
+    if (!(sec >= RUN_MIN)) { render(); toast('취소했어요 · 저장 안 함'); say(['cancel']); return; }
     sec = Math.round(sec); const h = r.h.concat(sec), U = isU(r.ex);
     cur.w = r.w; cur.r = r.g0; took = { s: Math.min(...h), sl: U ? h[0] : 0, sr: U ? h[1] : 0, d: EX[r.ex].dirs ? h : null, g: r.g0, m: r.m ? 1 : 0, ts: Math.min(Date.now(), r.t0 + sec * 1000) };
     lpFired = false; lastSaveAt = 0; $('kGo').click();
@@ -2403,6 +2405,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     const hard = !bw && s.P > 0 && pct(e10(s.w, s.r), s.P) < -3;   /* 힘들었던 세트 뒤엔 휴식 +30초 */
     if (n + 1 < N) startRest(restCfg.set + (hard ? 30 : 0)); else if (nextIncomplete(data.idx) >= 0 || lapGoesOn(ex)) startRest(restCfg.ex); else stopRest();
     const gh0 = tk ? ghostOf(ex, s.w, n, undefined, s.m) : 0, vsTxt = !gh0 ? '' : s.s > gh0 ? '지난번보다 ' + (s.s - gh0) + '초 더!' : s.s === gh0 ? '지난번과 비김' : '';
+    saySet(n, N, s, gh0);
     if (n + 1 === N) { render(); showDone(ex, sg); return; }
     { const pw = cur.w, pr = cur.r; sfx(n === 0 ? 'set1' : 'set2'); prefill(); render(); bumpNums(pw, pr); }
     const jp = !bw && s.P > 0 ? pct(eff(s), s.P) : 0, rj = !bw && n > 0 ? repJudge(s) : null, restHurt = restShort && rj && rj.restHurt;
@@ -2447,16 +2450,16 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   });
   $('againK').addEventListener('click', () => {
     flushSwap(); const ex = curEx(); if (doneCount(ex) < nSets(ex)) return;
-    startAgain(ex); hideDone(); persist(); buzz(20); prefill(); render(); toast(EX[ex].short + ' 한 번 더 · ' + nSets(ex) + '세트');
+    startAgain(ex); hideDone(); persist(); buzz(20); prefill(); render(); say(['again'], true); toast(EX[ex].short + ' 한 번 더 · ' + nSets(ex) + '세트');
   });
   $('kUndo').addEventListener('click', () => {
     flushSwap();
-    if (againWait(curEx())) { const ex = curEx(); dropAgain(ex); persist(); prefill(); render(); buzz(10); sfx('undo'); toast('되돌렸어요 · ' + EX[ex].short + ' 완료로'); return; }
+    if (againWait(curEx())) { const ex = curEx(); dropAgain(ex); persist(); prefill(); render(); buzz(10); sfx('undo'); say(['undo']); toast('되돌렸어요 · ' + EX[ex].short + ' 완료로'); return; }
     const all = todaySets(), s = all[all.length - 1], pl = data.cyc.last;
     /* 마지막 동작이 세트 추가·생략이면 그것부터 취소 */
     if (pl && (!s || pl.ts > s.ts)) {
       clearPlan(pl.ex); hideDone(); stopRest(); data.idx = ORDER.indexOf(pl.ex); persist();
-      render(); buzz(10); sfx('undo'); toast('되돌렸어요 · ' + EX[pl.ex].short + ' ' + SETS + '세트로'); return;
+      render(); buzz(10); sfx('undo'); say(['undo']); toast('되돌렸어요 · ' + EX[pl.ex].short + ' ' + SETS + '세트로'); return;
     }
     if (!s) return;
     /* 바퀴 끝나 자동으로 새 바퀴가 시작된 직후(새 바퀴 세트 없음)에 지난 바퀴 마지막 세트를 되돌리면 지난 바퀴로 복귀 */
@@ -2468,7 +2471,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     persist();
     cur.w = s.w; cur.r = s.g || qv(s) || tLo(s.ex);
     cur.auto = false;
-    render(); buzz(10); sfx('undo'); toast('되돌렸어요 · ' + EX[s.ex].short + ' ' + fmtSet(s));
+    render(); buzz(10); sfx('undo'); say(['undo']); toast('되돌렸어요 · ' + EX[s.ex].short + ' ' + fmtSet(s));
   });
   /* iOS 핀치·더블탭 확대 막기 */
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
@@ -2529,6 +2532,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     $('done').style.bottom = (r.height - bt) + 'px';
     $('done').hidden = false;
     showingDone = ni >= 0;
+    if (ni < 0) say(['lap']);
     renderGo();
     buzz([30, 60, 30]); sfx(ni >= 0 ? 'ex' : 'all');
     clearTimeout(doneTimer);
@@ -2595,6 +2599,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   /* 바퀴 마지막 세트 뒤 자동으로 다음 바퀴로 넘어가나 (showDone과 같은 판단 — 휴식 타이머용) */
   const lapGoesOn = (ex) => !addAdvOf(ex) && !(stopShown !== today() && stopAdvice()) && !volAdvice();
   function startLap(msg) {
+    say(['lap'], true);
     const i0 = data.idx; newLap(); const i1 = data.idx; data.idx = i0;
     goIdx(i1, 'next'); if (i1 === i0) { persist(); prefill(); render(); }
     toast(msg + ' · ' + EX[curEx()].short + '부터');
@@ -3294,14 +3299,97 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     try { if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (A) actx = new A(); } if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {}
     return actx;
   }
-  /* 휴식 끝 음성 'Next set.' — 미리 만든 신경망 음성(Microsoft Andrew, 0.67초 mp3)을 오디오 시계에 예약 → 차임 바로 전에 끝남.
-     휴식을 시작하는 탭에서 한 번 풀어 둠(voiceLoad). 기계 음성(speechSynthesis)은 안 씀 */
-  const VOICE = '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';
-  let voiceBuf = null, voiceBusy = false;
-  function voiceLoad(cb) {
-    const a = actx; if (voiceBuf || voiceBusy || !a) return; voiceBusy = true;
-    try { const bin = atob(VOICE), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      a.decodeAudioData(u.buffer, (b) => { voiceBuf = b; voiceBusy = false; if (cb) cb(); }, () => { voiceBusy = false; }); } catch (e) { voiceBusy = false; }
+  /* ---------- 음성 안내(12/29 사용자 '음성 다 넣어 줘, 많이많이 · 지하철 내레이션같이') ----------
+     미리 만든 문장(scripts/voice.py, 글 이름 → mp3)을 voice/pack.bin 하나로 받아 필요한 것만 풀어 오디오 시계에 예약. 기계 음성(speechSynthesis)은 안 씀.
+     겹치면 중요한 말만: vLay 가 앞선 것부터 자리를 잡고, 자리가 없으면 slip초까지 늦추거나 버림. 끄기 = 설정 '음성 안내'(효과음과 따로) */
+  const VOICE_V = '121ed751', VOK = 'dumbbell-voice';
+  let voiceOn = lsGet(VOK) !== 'off', vPack = null, vWait = null, vBus = null, vSeq = 0, vT = null, vQ = null, vHi = false;
+  const vBuf = {}, vDec = (() => { try { return new OfflineAudioContext(1, 1, 44100); } catch (e) { return null; } })();   /* 화면을 누르기 전에도 풀 수 있게 */
+  function vLoad() {
+    if (vPack || !voiceOn) return Promise.resolve(vPack);
+    return vWait || (vWait = fetch('voice/pack.bin?v=' + VOICE_V).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { const n = new DataView(b).getUint32(0, true); return (vPack = { b, o: 4 + n, ix: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }); }).catch(() => null).then((x) => { vWait = null; return x; }));
+  }
+  function vClip(k) {
+    if (vBuf[k]) return Promise.resolve(vBuf[k]);
+    return vLoad().then((pk) => new Promise((ok) => {
+      const x = pk && pk.ix[k]; if (!x || !vDec) { ok(null); return; }
+      vDec.decodeAudioData(pk.b.slice(pk.o + x[0], pk.o + x[0] + x[1]), (b) => ok(vBuf[k] = b), () => ok(null));
+    }));
+  }
+  /* 말 묶음 [{ at: 시각(ms), k: [이름…], slip: 늦춰도 되는 초 }] — 앞에 적은 것이 먼저 자리를 잡음 */
+  function vLay(items, out, alive) {
+    const a = actx; if (!a || !voiceOn) return;
+    items.forEach((it) => { it.k = it.k.filter(Boolean); });
+    Promise.all([...new Set(items.flatMap((it) => it.k))].map(vClip)).then(() => {
+      if (!alive()) return;
+      const busy = [], now = a.currentTime, G = 0.12;
+      items.forEach((it) => {
+        const bs = it.k.map((k) => vBuf[k]).filter(Boolean); if (!bs.length) return;
+        const len = bs.reduce((s, b) => s + b.duration + G, 0), want = now + (it.at - Date.now()) / 1000; let t = Math.max(now + 0.02, want);
+        for (let hit = true; hit;) { hit = false; for (const [x, y] of busy) if (t < y && t + len > x) { t = y + 0.05; hit = true; } }
+        if (t - want > (it.slip || 0.3)) return;
+        busy.push([t, t + len]);
+        (window.__say || []).push([it.k.join('+'), Math.round(t - now)]);   /* 시험용(scripts/check_voice.js) */
+        bs.forEach((b) => { const s = a.createBufferSource(); s.buffer = b; s.connect(out); s.start(t); t += b.duration + G; });
+      });
+    }).catch(() => {});
+  }
+  function hush() { vSeq++; clearTimeout(vT); vQ = null; if (vBus) { try { vBus.disconnect(); } catch (e) {} vBus = null; } }
+  const kgK = (ex) => (isBw(ex) ? '' : 'kg' + cur.w), goalK = () => 'g' + cur.r;
+  /* 지금 화면 운동의 안내: 이름 → (지난번보다 무거움·길어짐) → 무게 → 목표 */
+  function introK(ex, nx) {
+    const l = (sessions(ex, true)[0] || { sets: [] }).sets.find((x) => x.s > 0), n = doneCount(ex);
+    const k = [(nx ? 'next_' : 'now_') + ex, kgK(ex), goalK()];
+    if (l && n === 0) k.push(l.w < cur.w ? 'heavier' : l.w === cur.w && (l.g || l.s) < cur.r ? 'longer' : '');
+    return k;
+  }
+  /* 잠깐 모았다가 한 번에 말함: 세트 저장과 자동 넘김이 겹쳐도 한 줄로, «»를 연달아 눌러도 마지막 것만 */
+  function say(lead, intro, ms) {
+    if (!voiceOn || !actx) return;
+    const q = vQ || { lead: [], intro: false }; hush();
+    vQ = { lead: q.lead.concat(lead || []), intro: q.intro || !!intro };
+    vT = setTimeout(() => { const v = vQ; vQ = null; vT = null; if (!run && v) talk(v.lead, v.intro); }, ms || 60);
+  }
+  function talk(lead, intro) {
+    hush(); const a = actx, id = vSeq; if (!a || !voiceOn || run) return;
+    const o = a.createGain(); o.gain.value = 1; o.connect(a.destination); vBus = o;
+    const now = Date.now(), ex = curEx(), n = doneCount(ex), left = !!n && n < nSets(ex), items = [], on = !!rest && rest.end > now, open = !showingDone && $('done').hidden && n < nSets(ex);
+    if (on) items.push({ at: rest.end + 1900, k: [left ? 'rend' : 'rendx'], slip: 3 }, { at: rest.end - 10000, k: [rest.total >= 25000 ? 'r10' : ''], slip: 2 });
+    items.push({ at: now + 150, k: lead.concat(intro && open ? introK(ex, on) : []), slip: 1 });
+    if (on && open) {
+      if (left) items.push({ at: Math.max(now + 200, rest.end - rest.total * 0.62), k: [n + 1 >= nSets(ex) ? (isM(ex) ? 'nlast' : 'nlasts') : 'n' + (n + 1), kgK(ex), isM(ex) && n + 1 >= nSets(ex) ? '' : goalK()], slip: 12 });
+      if (rest.total >= 100000) items.push({ at: rest.end - 60000, k: ['r60'], slip: 4 });
+      if (!left) items.push({ at: rest.end - rest.total * 0.4, k: ['tip_' + ex], slip: 15 });
+    }
+    vLay(items.filter((it) => it.at > now - 100), o, () => id === vSeq && !run);
+  }
+  /* 재는 동안: 셋·둘·하나·시작 → 박자 두 번 → 절반 → 십 초 → 다섯부터 거꾸로 / 목표·지난 기록 넘는 순간 / 한계 세트는 십 초마다 */
+  function runVoice(o) {
+    const r = run, i = r.i, t0 = r.t0, ex = r.ex, D = EX[ex].dirs, bt = EX[ex].beat, B = beatOf(ex), g = r.g, end = runEnd(), IT = [], put = (t, k, slip) => { if (t < end || (t === g && r.ov)) IT.push({ at: t0 + t * 1000, k: [].concat(k), slip }); };
+    const pre = t0 - Date.now();
+    if (i) { if (pre > 1500) IT.push({ at: Date.now() + 60, k: ['sw_' + r.side + (D && r.side === '오른쪽' ? '_' : '')], slip: 0.5 }); }
+    else [3, 2, 1].forEach((k) => { if (pre > k * 1000 - 200) IT.push({ at: t0 - k * 1000, k: ['c' + k], slip: 0.5 }); });
+    put(0, !i && r.side ? 'st_' + r.side : 'go', 1);
+    if (r.gh && r.gh < end) put(ghAt() + 0.4, 'win', 4);
+    if (!r.open) [5, 4, 3, 2, 1].forEach((k) => { if (g >= 15) put(g - k, 'd' + k, 0.3); });
+    if (r.ov) { put(g, 'hit', 0.5); put(end - 7, 'tap', 2); }
+    if (r.open) { put(g, 'hitopen', 3); for (let t = 10; t < end; t += 10) { put(t, 'e' + t, 1.5); put(t + 5, t < g ? ['breath', 'good', 'form', 'more'][(t / 10 - 1) % 4] : ['more', 'last'][(t / 10) % 2], 1); } }
+    else {
+      if (g >= 30) put(g - 10, 'left10', 0.5);
+      if (g >= 20) put(Math.floor(g / 2), 'half', 1);
+      if (B > 1 && bt) [B, 2 * B].forEach((t) => bt.forEach((w, j) => put(t + j * B / 2, 'b_' + w, 0.3)));
+      if (g >= 35) put(g / 2 - 6, 'breath', 2);
+      if (g >= 40) put(g / 2 + 4, 'form', 2);
+      if (r.ov) for (let t = g + 9; t < end - 9; t += 8) put(t, t % 16 < 8 ? 'more' : 'good', 2);
+    }
+    vLay(IT, o, () => run === r && r.i === i && r.bus === o);
+  }
+  /* 세트를 저장한 뒤: 몇 세트 완료 → 버틴 초 → 지난번과 비교 (운동이 끝났으면 다음 운동 안내까지 한 번에) */
+  function saySet(n, N, s, gh) {
+    const k = [n + 1 >= N ? 'exdone' : 'set' + (n + 1)];
+    if (s.s > 0 && !s.d) k.push('s' + Math.min(120, s.s));
+    if (s.s > 0) k.push(!gh ? 'first' : s.s > gh ? 'up' : s.s === gh ? 'same' : 'down');
+    say(k, n + 1 >= N);
   }
   function cancelBeep() { beeps.forEach((o) => { try { o.disconnect(); } catch (e) {} }); beeps = []; }
   function scheduleBeep() {          /* 오디오 시계에 미리 예약 → 탭이 잠깐 가려져도 제시간에 울림 */
@@ -3314,8 +3402,6 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
       const v = a.createGain(); v.gain.value = 0.55;   /* 최고점 약 0.3 — 멀리서 들릴 만큼만 */
       g.gain.value = 1; g.connect(lim); lim.connect(v); v.connect(a.destination); beeps.push(g, lim, v); SFX.rest(t0, g);
-      if (!voiceBuf) voiceLoad(() => { if (rest) scheduleBeep(); });
-      else if (t0 - 0.75 > a.currentTime) { const s = a.createBufferSource(); s.buffer = voiceBuf; s.connect(g); s.start(t0 - 0.75); beeps.push(s); }
     } catch (e) {}
   }
   async function lockWake() {       /* 앱이 화면에 떠 있는 동안 항상 화면 꺼짐 방지 (꺼지면 브라우저가 자동 해제, 다시 보이면 재요청) */
@@ -3347,12 +3433,12 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   const saveRun = () => lsSet(RUNK, rest ? JSON.stringify(rest) : '');
   function startRest(sec) {
     if (!(sec > 0)) { stopRest(); return; }
-    audio(); voiceLoad();
+    audio();
     rest = { end: Date.now() + sec * 1000, total: sec * 1000 }; restRang = false;
     { const ls = data.sets.reduce((m, x) => (!m || x.ts > m.ts ? x : m), null); restPlan = ls ? { id: ls.id, sec } : null; savePlan(); }
-    saveRun(); scheduleBeep(); drawRest();
+    saveRun(); scheduleBeep(); drawRest(); say();
   }
-  function stopRest() { clearTimeout(restTick); closeRMenu(); if (!rest && $('water').hidden) return; rest = null; saveRun(); cancelBeep(); drawRest(); render(); }
+  function stopRest() { clearTimeout(restTick); closeRMenu(); if (!rest && $('water').hidden) return; rest = null; saveRun(); cancelBeep(); hush(); drawRest(); render(); }
   $('kGo').insertAdjacentHTML('beforeend', '<svg class="rring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#DCE9F9" stroke-width="6"/><circle id="rArc" cx="50" cy="50" r="46" fill="none" stroke="#0A66D1" stroke-width="6" stroke-linecap="round" pathLength="100"/></svg><span class="rlbl" aria-hidden="true"><small>휴식 중</small></span>');
   const restSec = () => Math.ceil((rest.end - Date.now()) / 1000);
   function restDecor() {             /* render()가 덮어쓴 글자를 휴식 표시로 바꿈 */
@@ -3408,7 +3494,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   }));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !rest) return;
-    if (rest.end <= Date.now()) cancelBeep(); else { audio(); scheduleBeep(); }
+    if (rest.end <= Date.now()) cancelBeep(); else { audio(); scheduleBeep(); if (actx && !vT) say(); }
     drawRest();
   });
 
@@ -3509,6 +3595,12 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   const showSnd = () => { const b = $('sndTog'); b.textContent = soundOn ? '켜짐' : '꺼짐'; b.setAttribute('aria-pressed', String(soundOn)); };
   $('sndTog').addEventListener('click', () => { soundOn = !soundOn; lsSet(SNDK, soundOn ? '' : 'off'); showSnd(); sfx('set1'); });
   showSnd();
+  const showVo = () => { const b = $('voTog'); b.textContent = voiceOn ? '켜짐' : '꺼짐'; b.setAttribute('aria-pressed', String(voiceOn)); };
+  $('voTog').addEventListener('click', () => { hush(); voiceOn = !voiceOn; lsSet(VOK, voiceOn ? '' : 'off'); showVo(); say(['on']); });
+  showVo();
+  if (voiceOn) vLoad().then(() => ['c3', 'c2', 'c1', 'go', 'd5', 'd4', 'd3', 'd2', 'd1', 'half', 'left10', 'breath', 'form', 'good', 'more', 'hit', 'tap', 'st_왼쪽', 'hello', 'back', 'set1', 'set2', 'exdone'].forEach(vClip));   /* 자주 쓰는 말은 미리 풀어 둠 */
+  /* 앱을 켜고 처음 누를 때 인사 + 지금 할 운동(바로 시작을 누르면 인사 없이 셋·둘·하나). 소리는 누른 뒤에만 낼 수 있음 */
+  document.addEventListener('click', () => { if (vHi || !actx) return; vHi = true; if (!run && !vT) say([todaySets().length ? 'back' : 'hello'], !rest, 200); });
 
   /* ---------- 운동 종료 · 운동 결과: 오늘 블록을 canvas PNG(1080폭)로 그려 공유 시트로 (기록은 바꾸지 않음) ----------
      종료 = 기기에 '여기까지 끝' 표시(ENDK, 마지막 세트 ts)만 남김 → 무한 사이클·다음 날 이어하기는 그대로 */
@@ -3743,6 +3835,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     cardFile = null; const seq = ++cardSeq;
     if (cardUrl) { URL.revokeObjectURL(cardUrl); cardUrl = ''; }
     const d = cardData(b), d0 = new Date(d.t0);
+    say(['f_' + ({ lose: 'lost' }[kindOf(d)] || kindOf(d)), 'bye']);
     $('shareSub').textContent = '공유 → 카카오톡 단톡방을 고르면 그대로 보내져요';
     $('shareShot').innerHTML = '';
     $('shareSay').innerHTML = '<b></b><span></span>'; $('shareSay').children[0].textContent = d.cond[0] || ''; $('shareSay').children[1].textContent = d.cond[1] || '';
