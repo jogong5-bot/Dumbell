@@ -107,6 +107,10 @@ button{cursor:pointer}
 .addk.cur{animation:none;box-shadow:0 8px 24px rgba(20,20,24,.12)}
 .addk.done{animation:none;background:#E6F4EA;color:#1E6E31;box-shadow:none}
 @media (prefers-reduced-motion:reduce){.addk,.addk::after{animation:none}}
+/* 한 번 더: 이번 바퀴에 끝낸 운동을 다음 목표로 바로 한 번 더 */
+.addk.again{background:rgba(10,102,209,.08);color:var(--blue);box-shadow:none;animation:none;border-radius:18px;padding:11px 14px}
+.addk.again::after{display:none}
+.addk.again small{font-size:13px;opacity:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lrow small{font-size:12px;color:var(--mute)}
 .lrow b{font-size:17px}
 .lrow.c small,.lrow.c b{color:var(--blue)}
@@ -477,6 +481,10 @@ dialog.share{width:min(440px,calc(100% - 20px))}
   .pageR #ledger{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}   /* 세트 추가해도 한 줄 */
   .pageR .bottom{position:relative}
   .pageR .addk{position:absolute;left:24px;bottom:0;margin:0;width:min(200px,calc(100% - var(--pad) - 60px));height:calc(var(--pad) * .62);bottom:calc(var(--pad) * .19)}
+  .pageR .addk.again{height:calc(var(--pad) * .4);bottom:calc(var(--pad) * .3)}
+  .pageR .addk:not([hidden]):not(.again){z-index:1}
+  .pageR .addk:not([hidden])+.addk.again{height:calc(var(--pad) * .3);bottom:0}
+  .pageR .addk:not(.again):has(+.addk.again:not([hidden])){bottom:calc(var(--pad) * .36)}
   .pageR .lrow,.pageR .lrow:last-of-type{border:0;background:var(--plate);border-radius:12px;padding:8px 10px;flex-direction:column;align-items:flex-start;gap:2px}
   .pageR .lrow.c,.pageR .lrow.c:last-of-type{background:rgba(10,102,209,.06);box-shadow:inset 0 0 0 1px rgba(10,102,209,.16),0 2px 12px rgba(10,102,209,.08);padding-left:12px}
   .pageR #next{display:none}
@@ -498,7 +506,7 @@ dialog.share{width:min(440px,calc(100% - 20px))}
   .pageR .bottom{flex-direction:row;align-items:flex-end}
   .pageR .side{flex:1;align-self:flex-end}
   .pageR #ledger{grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}
-  .pageR .addk{position:relative;left:auto;bottom:auto;width:auto;height:auto;margin-top:10px}
+  .pageR .addk,.pageR .addk.again,.pageR .addk:not([hidden])+.addk.again,.pageR .addk:not(.again):has(+.addk.again:not([hidden])){position:relative;left:auto;bottom:auto;width:auto;height:auto;margin-top:10px}
   .pageR .lrow,.pageR .lrow:last-of-type{flex-direction:row;align-items:baseline;gap:10px}
   .hero{gap:8px}
 }
@@ -624,6 +632,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
         <div id="ledger"></div>
         <p class="next" id="next"></p>
         <button type="button" class="addk" id="addK" hidden></button>
+        <button type="button" class="addk again" id="againK" hidden></button>
       </div>
       <div class="pad" id="pad" role="group" aria-label="엄지 패드">
         <button type="button" class="k cor kw" data-act="w-" id="kWdn" aria-label="무게 1kg 내리기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg>kg</button>
@@ -884,6 +893,20 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     (byExM()[ex] || []).forEach((s) => { const k = skey(s); if (cur && k === cur) return; (by[k] = by[k] || []).push(s); });
     return Object.values(by).map((xs) => xs.sort((a, b) => a.ts - b.ts)).sort((a, b) => b[0].ts - a[0].ts).map((xs) => ({ date: skey(xs[0]).slice(0, 10), sets: xs }));
   }, (ex, cur) => ex + '|' + (cur || ''));
+  /* 한 번 더(12/28 사용자: 자주 하고 싶은 운동은 완료여도 또): data.cyc.again[ex] = { k: 앞 세션 키, n: 앞 세트 수 }.
+     이번 바퀴 완료는 그대로 두고 새 세션(.2, .3…)만 엶. 세트를 안 넣고 다른 운동으로 가거나 되돌리기를 누르면 없던 일로 */
+  const againOf = (ex) => (data.cyc.again || {})[ex];
+  const againWait = (ex) => !!againOf(ex) && !doneCount(ex);
+  function startAgain(ex) {
+    (data.cyc.again = data.cyc.again || {})[ex] = { k: data.cyc.s[ex], n: data.cyc.n[ex] };
+    delete data.cyc.s[ex]; clearPlan(ex);
+  }
+  function dropAgain(ex) {
+    const a = againOf(ex); if (!a || doneCount(ex)) return false;
+    data.cyc.s[ex] = a.k; if (a.n) data.cyc.n[ex] = a.n; delete data.cyc.again[ex]; return true;
+  }
+  /* 직접 고른 '한 번 더'는 이틀을 안 쉬었어도 다음 목표로. 같은 날 또 하는 것만 그대로 */
+  const restHold = (ex, hrs, lastDate) => hrs < REST_OK && !(againOf(ex) && lastDate !== today());
   function sessions(ex, excludeCur) { return sessM(ex, excludeCur ? data.cyc.s[ex] : null).slice(); }
 
   /* ---------- progression: time-based (RATE per week), recovery & fatigue aware, nearest step ---------- */
@@ -968,7 +991,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     if (nowMs) return suggestAt(ex, nowMs);
     chk();
     if (!sgF) { sgF = new Map(); queueMicrotask(() => { sgF = null; }); }
-    const k = ex + '|' + cacheK + '|' + (data.cyc.s[ex] || '') + '|' + (data.rp && data.rp[ex] || '');
+    const k = ex + '|' + cacheK + '|' + (data.cyc.s[ex] || '') + '|' + (againOf(ex) ? 1 : 0) + '|' + (data.rp && data.rp[ex] || '');
     let v = sgF.get(k); if (!v) sgF.set(k, v = suggestAt(ex, Date.now()));
     return v;
   }
@@ -993,7 +1016,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       }
       return same('지난번 목표 한 번 더', '지난번 ' + l.s + '초 · 이번에 ' + g + '초를 버티면 다음에 올려요');
     }
-    if (hrs < REST_OK) return same('아직 회복 중 · 그대로', '지난 운동 ' + Math.max(0, Math.round(hrs)) + '시간 전 · 이틀 쉬면 올려요');
+    if (restHold(ex, hrs, e.date)) return same('아직 회복 중 · 그대로', '지난 운동 ' + Math.max(0, Math.round(hrs)) + '시간 전 · 이틀 쉬면 올려요');
     if (dayFatigue(ex).f < 1) return same('앞 운동 피로 · 그대로', '오늘 앞에서 힘을 많이 썼어요 · 이번엔 안 올려요');
     /* 목표를 10초 넘게 더 버텼으면 10초 올림(12/28 사용자 '오래 버티면 목표도 더 올려'). 한 번에 10초까지, 끝(tTop)은 안 넘김 */
     if (g < tTop(l.w, ex)) { const nx = Math.min(g < LO ? LO : tTop(l.w, ex), g + (l.s >= g + 10 ? 10 : 5)), up = nx - g;
@@ -1097,7 +1120,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       if (mode !== 'normal' || low) return null;
       if (last.capped) return last.raw <= last.T * (1 + JUMP) ? same('good') : null;
       if (typeof last.T === 'number' && last.ro < last.T - 1e-6) return same('short');
-      if (hrs < REST_OK) return same('rest');
+      if (restHold(ex, hrs, last.all[last.all.length - 1].date)) return same('rest');
       if (day.f < 1) return same('tired');
       const hi = hiOf(ty);
       if (atMax) return last.r < hi + 2 ? { k: 'up', w: last.w, r: last.r + 1 } : same('max');
@@ -1448,9 +1471,10 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   const setPlan = (ex, k) => { data.cyc.n[ex] = k; data.cyc.last = { ex: ex, ts: Date.now() }; persist(); };
   /* 되돌리기: 세트 추가·생략도 원래(기본 3세트)로 */
   const clearPlan = (ex) => { delete data.cyc.n[ex]; if (data.cyc.last && data.cyc.last.ex === ex) delete data.cyc.last; };
-  const allDone = () => ORDER.every((e) => doneCount(e) >= nSets(e));
+  const exDone = (e) => doneCount(e) >= nSets(e) || !!againOf(e);   /* '한 번 더' 중이어도 이번 바퀴 몫은 끝난 것 */
+  const allDone = () => ORDER.every(exDone);
   function nextIncomplete(from) {
-    for (let k = 1; k <= ORDER.length; k++) { const i = (from + k) % ORDER.length; if (doneCount(ORDER[i]) < nSets(ORDER[i])) return i; }
+    for (let k = 1; k <= ORDER.length; k++) { const i = (from + k) % ORDER.length; if (!exDone(ORDER[i])) return i; }
     return -1;
   }
   /* 하던 운동: 마지막 세트를 넣은 운동(이번 바퀴에서 세트가 남았으면 그 운동, 다 했거나 지난 바퀴면 그다음 남은 운동) — 다른 운동 구경 중이면 '↩ 돌아가기' 알약 */
@@ -1498,7 +1522,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     i = cyc(i);
     if (i === data.idx) return;
     hideDone();
-    const apply = () => { data.idx = i; persist(); prefill(); render(); };
+    const apply = () => { dropAgain(curEx()); data.idx = i; persist(); prefill(); render(); };
     /* 스와이프만 화면이 밀려남. 패드·자동 넘김은 제자리에서 내용만 살짝 바뀜 (움직이는 건 목록) */
     if (dx) slideSwap(dir === 'prev' ? 1 : -1, apply, dx);
     else {
@@ -1536,7 +1560,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
 
   function render() {
     const ex = curEx(), n = doneCount(ex), bw = isBw(ex), total = ORDER.length;
-    const doneEx = ORDER.filter((e) => doneCount(e) >= nSets(e)).length, N = nSets(ex);
+    const doneEx = ORDER.filter(exDone).length, N = nSets(ex);
     $('dayPos').innerHTML = '완료 ' + doneEx + ' / ' + total + ' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     $('lpCount').textContent = doneEx + ' / ' + total + ' 완료';
     renderEnd();
@@ -1559,7 +1583,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
 
     /* ledger */
     let lg = '';
-    for (let k = 0; k < Math.min(Math.max(N, ts.length), SETS); k++) {   /* 추가 세트(4번째)는 패드 왼쪽 카드에 */
+    for (let k = 0; k < (n >= N ? ts.length : Math.min(Math.max(N, ts.length), SETS)); k++) {   /* 추가 세트(4번째)는 하는 동안 패드 왼쪽 카드에, 끝나면 여기 */
       const s = ts[k];
       if (s) lg += '<button type="button" class="lrow" data-id="' + s.id + '" aria-label="' + (k + 1) + '세트 ' + fmtSet(s) + ', 수정"><small>' + (k + 1) + '</small><b>' + (bw ? (s.s > 0 ? s.s + '초' : '완료 ✓') : s.w + ' × ' + rv(s)) + '</b></button>';
       else if (k === ts.length) lg += '<div class="lrow c"><small>' + (k + 1) + '</small><b>지금</b></div>';
@@ -1575,7 +1599,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     $('kPrev').setAttribute('aria-label', '이전 운동, ' + EX[ORDER[(data.idx + total - 1) % total]].name);
     $('kNext').setAttribute('aria-label', '다음 운동, ' + EX[ORDER[(data.idx + 1) % total]].name);
     ['kWup', 'kWdn'].forEach((id) => { $(id).disabled = bw; });
-    $('kUndo').disabled = !todaySets().length;
+    $('kUndo').disabled = !todaySets().length && !againWait(ex);
     $('kWup').classList.toggle('hint', !bw && sg.kind === 'up' && cur.w < sg.w && n === 0);
     renderGo();
     restDecor();
@@ -2080,8 +2104,10 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   }
   /* 다음 바퀴 미리보기: 지금 운동 아래(앞으로 할 쪽)에 다시 나오는, 이번 바퀴에 이미 끝낸 운동은 회색 대신 다음 바퀴 추천으로
      lapBound = 지금 운동 아래로 이번 바퀴에 남은 마지막 운동 바로 다음 칸(그 칸부터 다음 바퀴) · nextSg = 이번 세션까지 기록에 넣고 본 추천 */
-  function lapBound(c) { let kb = 1; for (let k = 1; k < ORDER.length; k++) { const e = ORDER[cyc(c + k)]; if (doneCount(e) < nSets(e)) kb = k + 1; } return kb; }
+  function lapBound(c) { let kb = 1; for (let k = 1; k < ORDER.length; k++) { const e = ORDER[cyc(c + k)]; if (!exDone(e)) kb = k + 1; } return kb; }
   const nextSg = memo((e) => { const c0 = data.cyc.s[e]; delete data.cyc.s[e]; try { return suggestAt(e, Date.now()); } finally { if (c0 !== undefined) data.cyc.s[e] = c0; } }, (e) => e + '|' + (data.cyc.s[e] || ''));
+  /* '한 번 더'를 누르면 나올 목표 */
+  const againSg = memo((e) => { const c = data.cyc; data.cyc = { ...c, s: { ...c.s }, n: { ...c.n }, again: { ...c.again } }; try { startAgain(e); return suggestAt(e, Date.now()); } finally { data.cyc = c; } }, (e) => e + '|' + (data.cyc.s[e] || ''));
   function rowHtml(e, i, left, k, kb) {
     const c = doneCount(e), here = i === data.idx;
     let pc = '';
@@ -2103,8 +2129,9 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     const ex = curEx(), b = $('addK'), N = nSets(ex), ts = lapSets(ex), x = ts[SETS];
     let mode = '', h = '';
     if (addAdvOf(ex)) { mode = 'add'; h = '<span class="plus" aria-hidden="true">+1</span><b>세트 더</b><small>추천</small>'; }
-    else if (!isBw(ex) && x) { mode = 'done'; h = '<span class="plus">' + (SETS + 1) + '</span><b>' + x.w + ' × ' + rv(x) + '</b><small>추가 세트 ✓</small>'; }
-    else if (!isBw(ex) && N > SETS) { mode = 'cur'; h = '<span class="plus">' + (SETS + 1) + '</span><b>지금</b><small>추가 세트</small>'; }
+    else if (!isBw(ex) && N > SETS && ts.length < N) { mode = 'cur'; h = '<span class="plus">' + (SETS + 1) + '</span><b>지금</b><small>추가 세트</small>'; }
+    { const a = $('againK'), on = ts.length >= N && !showingDone; a.hidden = !on;
+      if (on) { const s = againSg(ex), t = ws(s) + (s.kind === 'up' ? ' ↑' : ''), g = '<b>한 번 더</b><small>' + t + '</small>'; if (a.innerHTML !== g) a.innerHTML = g; a.setAttribute('aria-label', EX[ex].name + ' 한 번 더, ' + ws(s)); } }
     b.hidden = !mode; $('next').style.display = mode ? 'none' : '';
     if (!mode) { b.dataset.m = ''; return; }
     if (b.dataset.m !== mode || b.innerHTML !== h) { b.className = 'addk ' + mode; b.innerHTML = h; b.dataset.m = mode; }
@@ -2417,8 +2444,13 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     const ex = curEx(), N = nSets(ex); if (!addAdvOf(ex)) return;
     setPlan(ex, N + 1); hideDone(); buzz(20); startRest(restCfg.set); prefill(); render(); toast('+1세트 · ' + (N + 1) + '세트로 진행');
   });
+  $('againK').addEventListener('click', () => {
+    flushSwap(); const ex = curEx(); if (doneCount(ex) < nSets(ex)) return;
+    startAgain(ex); hideDone(); persist(); buzz(20); prefill(); render(); toast(EX[ex].short + ' 한 번 더 · ' + nSets(ex) + '세트');
+  });
   $('kUndo').addEventListener('click', () => {
     flushSwap();
+    if (againWait(curEx())) { const ex = curEx(); dropAgain(ex); persist(); prefill(); render(); buzz(10); sfx('undo'); toast('되돌렸어요 · ' + EX[ex].short + ' 완료로'); return; }
     const all = todaySets(), s = all[all.length - 1], pl = data.cyc.last;
     /* 마지막 동작이 세트 추가·생략이면 그것부터 취소 */
     if (pl && (!s || pl.ts > s.ts)) {
