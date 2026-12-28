@@ -14,16 +14,17 @@ const page=async(d,now,ended)=>{const c=await b.newContext({viewport:{width:382,
  await p.goto(base);if(!ended)await p.clock.pauseAt(now+60000);return{c,p,err}}
 const T0=Date.parse('2027-01-10T10:00:00+09:00')
 // plan = 세트마다 [누르는 초 | null(안 누름)] 양손은 1개, 한 손은 왼쪽·오른쪽
-const flow=async(n,ex,plan,want)=>{const{c,p,err}=await page({...D,idx:['frog','chintuck','sumo','rdl','lateral','rcurl','row'].indexOf(ex),sets:[],cyc:undefined,prevCyc:undefined},T0),go=ms=>p.clock.runFor(ms),tap=()=>p.evaluate(()=>document.querySelector('#runv').click())
+const flow=async(n,ex,plan,want)=>{const{c,p,err}=await page({...D,idx:['frog','chintuck','sumo','rdl','lateral','rcurl','row','crunch','rfly','wrist'].indexOf(ex),sets:[],cyc:undefined,prevCyc:undefined},T0),go=ms=>p.clock.runFor(ms),tap=()=>p.evaluate(()=>document.querySelector('#runv').click())
  await go(1500);for(const st of plan){await go(2000);await p.evaluate(()=>document.querySelector('#kGo').click());for(const[k,t]of st.entries()){if(t===null){await go(3000+69900);ok('아직 재는 중',await p.evaluate(()=>!document.querySelector('#runv').hidden),true);await go(300);ok('30초 뒤 저장',await p.evaluate(()=>document.querySelector('#runv').hidden),true);continue}
    await go(3000+t*1000);if(n==='앞 세트'&&t===52){const w=await p.evaluate(()=>['#runN','#runS','#runH'].map(q=>document.querySelector(q).textContent).concat(document.querySelector('#runH').getBoundingClientRect().right<=innerWidth));ok('목표 넘긴 화면',w,['52','목표 채웠어요! 더 해도 돼요','끝나면 누르세요 · 18초 뒤 40초로 저장',true]);await p.screenshot({path:O+'over.png'})}
    if(await p.evaluate(()=>!document.querySelector('#runv').hidden))await tap();await go(100)}await go(1000)}
- ok(n,await p.evaluate(()=>JSON.parse(localStorage.getItem('dumbbell-custom-v3')).sets.map(s=>[s.s,s.g,s.r,s.m||0,s.sl||0,s.sr||0])),want);ok('오류',err,[]);await c.close()}
+ ok(n,await p.evaluate(()=>JSON.parse(localStorage.getItem('dumbbell-custom-v3')).sets.map(s=>[s.s,s.g,s.r,s.m||0,s.sl||0,s.sr||0].concat(s.d?[s.w,s.d]:[]))),want);ok('오류',err,[]);await c.close()}
 await Promise.all([
  flow('앞 세트','sumo',[[52],[42],[50.2]],[[51,40,10,0,0,0],[40,40,10,0,0,0],[49,40,12,1,0,0]]),
  flow('안 누름·일찍 누름','sumo',[[null],[37]],[[40,40,10,0,0,0],[36,40,9,0,0,0]]),
  flow('한 손','lateral',[[65,65.5],[41,41.5],[50,57]],[[64,40,10,0,64,64],[40,40,10,0,40,40],[49,40,12,1,49,56]]),
  flow('로우(등)','row',[[52,53],[41,41.5],[50,57]],[[51,40,10,0,51,51],[40,40,10,0,40,40],[49,40,12,1,49,56]]),
+ flow('리스트 롤러 네 번','wrist',[[20,20,20,20],[20,20,20,18],[25,22,30,28]],[[20,20,10,0,0,0,5,[20,20,20,20]],[17,20,8,0,0,0,4,[20,20,20,17]],[21,20,10,1,0,0,4,[24,21,29,27]]]),
  // 지난번 [목표,버틴 초] → 이번 목표
  ...[[40,40,45],[40,49,45],[40,50,50],[40,54,50],[55,69,60],[30,44,40],[40,37,40]].map(async([g,s,want])=>{const t=T0-4*864e5,{c,p,err}=await page({...D,idx:2,cyc:undefined,prevCyc:undefined,sets:[s,40,45].map((x,i)=>({id:'g'+i,ex:'sumo',date:'2027-01-06',ts:t+i*150000,w:20,r:10,s:x,g:i?40:g,...(i===2?{m:1}:{})}))},T0)
  await p.clock.runFor(3000);await p.evaluate(()=>document.querySelector('#kGo').click());await p.clock.runFor(500);ok('목표 '+g+'에 '+s+'초 → 다음',(await p.locator('#runW').innerText()).match(/목표 (\d+)초/)?.[1],String(want));ok('오류',err,[]);await c.close()}),

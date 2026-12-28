@@ -759,7 +759,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   const loOf = (type, w) => (type === 'c' ? 6 : type === 'i' ? (w <= 5 ? 8 : 10) : 8), hiOf = (type) => (type === 'c' ? 10 : 15);
   const GOAL_DAYS = 90, WINDOW_DAYS = 56, EVAL_N = 6, THRESH = 0.5, FAST = 4, DONE_MS = 1600;
 
-  /* 사용자 지정 순서. start = 10RM 무게(kg) — 12/24 새 시작: 마지막 1세트 추정10RM의 95%를 내림(2회 남기기), bw = 맨몸(무게 없이 시간만, tLo → tTop초. 목은 짧게). sec = 박자 한 번(초, 없으면 1), dirs = 한 세트에 이어서 하는 방향(시간은 방향마다), time = 큰 운동인데 시간으로, tw = 시간으로 바꾼 첫날 무게, safe = 마지막 세트도 한계까지 안 함(목) */
+  /* 사용자 지정 순서. start = 10RM 무게(kg) — 12/24 새 시작: 마지막 1세트 추정10RM의 95%를 내림(2회 남기기), bw = 맨몸(무게 없이 시간만, tLo → tTop초. 목은 짧게). sec = 박자 한 번(초, 없으면 1), dirs = 한 세트에 이어서 하는 방향(시간은 방향마다, hand = 그 방향이 한 손씩), time = 큰 운동인데 시간으로, tw = 시간으로 바꾼 첫날 무게, safe = 마지막 세트도 한계까지 안 함(목) */
   const EX = {
     frog:    { name: '프로그 펌프', short: '프로그 펌프', bw: true, tLo: 40, tTop: 90 },
     chintuck:{ name: '친턱', short: '친턱', bw: true, safe: true, tLo: 30, tTop: 60, beat: ['턱 당기고', '풀고'] },
@@ -770,7 +770,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     row:     { name: '벤트오버 로우', short: '벤트오버 로우', start: 17, tw: 15, uni: true, type: 'c', time: true, sec: 3, beat: ['당기고', '내리고'] },
     crunch:  { name: '크런치', short: '크런치', start: 3, sr: 15, type: 'f' },
     rfly:    { name: '리버스 플라이', short: '리버스 플라이', start: 11, sr: 12, uni: true, type: 'i' },
-    wrist:   { name: '리스트 롤러', short: '리스트 롤러', start: 5, sr: 14, type: 'f' },
+    wrist:   { name: '리스트 롤러', short: '리스트 롤러', start: 5, sr: 14, tw: 5, type: 'f', tLo: 20, tTop: 40, hand: true, dirs: ['왼손 위', '왼손 아래', '오른손 위', '오른손 아래'] },
     curl:    { name: '바이셉 컬', short: '바이셉 컬', start: 9, sr: 13, uni: true, type: 'i' },
     neck:    { name: '넥 컬', short: '넥 컬', bw: true, safe: true, tLo: 20, tTop: 40, beat: ['들고', '내리고'], dirs: ['앞', '뒤', '왼쪽', '오른쪽'] },
     l2h:     { name: '로우 투 하이 플라이', short: '로우 투 하이', start: 4, sr: 15, uni: true, type: 'i' }
@@ -825,7 +825,8 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   /* 한 손씩(12/26 사용자): uni 운동은 한 세트 = 왼쪽 → 오른쪽. 시간 세트는 sl·sr에 양쪽 초를 남기고 s = 짧은 쪽(약한 쪽에 맞춰 진도) */
   const isU = (ex) => !!EX[ex] && !!EX[ex].uni;
   const dirsOf = (ex) => EX[ex].dirs || (EX[ex].uni ? ['왼쪽', '오른쪽'] : ['']);
-  const srOf = (sec) => Math.max(1, Math.floor(sec / 4));
+  const srOf = (sec, ex) => Math.max(1, Math.floor(sec * (ex && EX[ex].hand ? 2 : 1) / 4));   /* 리스트 롤러: 한 손이 위·아래 두 번이라 두 배(20초씩 = 40초 = 10회) */
+  const hasD = (ex, x) => !EX[ex].dirs || !!x.d;   /* 방향을 나누기 전 기록은 초를 견줄 수 없음 */
   const rv = (o) => (o.s > 0 ? o.s + '초' : !o.w && !o.r ? '완료' : o.r), rk = (o) => (o.s > 0 ? o.s + '초' : o.r + '회'), qv = (o) => (o.s > 0 ? o.s : o.r),
     ws = (o) => (o.w > 0 ? o.w + '×' : '') + rv(o), wr = (o) => (o.w > 0 ? o.w + 'kg × ' + rk(o) : rv(o));   /* 맨몸은 무게 없이 '40초' */
   const T_LO = 40, T_TOL = 2, tTop = (w, ex) => (ex && EX[ex].tTop) || (w <= 4 ? 80 : 60), tLo = (ex) => EX[ex].tLo || T_LO;   /* 4kg 이하는 1kg이 커서 80초까지 버틴 뒤에 올림 */
@@ -837,7 +838,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   function holdCmp(xs) {
     const cut = (a) => { const i = a.findIndex((x) => x.m); return i < 0 ? null : a.slice(0, i + 1); }, a = cut(xs); if (!a || !xs[0]) return null;
     const sm = (q) => q.reduce((v, x) => v + (x.s || 0), 0), last = a[a.length - 1].s, tot = sm(a), k0 = skey(xs[0]);
-    const pv = sessions(xs[0].ex, false).find((q) => q.sets[0].ts < xs[0].ts && skey(q.sets[0]) !== k0 && !!q.sets[0].sample === !!xs[0].sample && cut(q.sets)), o = { last, tot, kind: 'first', d: 0, pct: 0, good: 0 };
+    const pv = sessions(xs[0].ex, false).find((q) => q.sets[0].ts < xs[0].ts && skey(q.sets[0]) !== k0 && !!q.sets[0].sample === !!xs[0].sample && !!q.sets[0].d === !!xs[0].d && cut(q.sets)), o = { last, tot, kind: 'first', d: 0, pct: 0, good: 0 };
     if (!pv) return o;
     const b = cut(pv.sets), dw = a[0].w - b[0].w;
     if (dw) return Object.assign(o, { kind: 'w', dw, pct: dw / b[0].w * 100, good: Math.sign(dw) });
@@ -997,12 +998,12 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   }
   /* 펌핑 모드 1세트: 목표 시간을 버티면 +5초, 다 차면(60초, 가벼우면 80초) +1kg에 40초부터. 못 버티면 한 번 더, 2번 연속이면 가볍게 */
   function timeSg(ex, now, ssAll) {
-    const bw = isBw(ex), LO = tLo(ex), K = (w) => (bw ? '' : w + 'kg × '), pend = !bw && resetPending(ex), ss = pend ? [] : ssAll.filter((x) => x.sets[0].s > 0 && (!EX[ex].dirs || x.sets[0].d)), old = ssAll[0];
-    const mk = (w, sec, kind, delta, head, sub, extra) => { const r = srOf(sec), x = [['방식', '횟수는 안 세요 · ' + (EX[ex].dirs ? '앞 → 뒤 → 왼쪽 → 오른쪽을 이어서, 방향마다 ' : '') + (isM(ex) ? '박자에 맞춰 끝 소리가 날 때까지 하고, 더 되면 계속하다 그만할 때 눌러요' : '박자에 맞춰 끝 소리가 날 때까지 계속해요')], ['오늘', K(w) + sec + '초 · ' + sub], ['다음', '다 버티면 5초씩' + (isM(ex) ? '(10초 넘게 더 버티면 10초) ' : ' ') + (bw ? tTop(w, ex) + '초까지 늘려요' : '늘리고, ' + tTop(w) + '초까지 차면 1kg 올려요')]];
+    const bw = isBw(ex), LO = tLo(ex), K = (w) => (bw ? '' : w + 'kg × '), pend = !bw && resetPending(ex), ss = pend ? [] : ssAll.filter((x) => x.sets[0].s > 0 && hasD(ex, x.sets[0])), old = ssAll[0];
+    const mk = (w, sec, kind, delta, head, sub, extra) => { const r = srOf(sec, ex), x = [['방식', '횟수는 안 세요 · ' + (EX[ex].dirs ? EX[ex].dirs.join(' → ') + ' 순서로 이어서, 방향마다 ' : '') + (isM(ex) && !EX[ex].dirs ? '박자에 맞춰 끝 소리가 날 때까지 하고, 더 되면 계속하다 그만할 때 눌러요' : '박자에 맞춰 끝 소리가 날 때까지 계속해요')], ['오늘', K(w) + sec + '초 · ' + sub], ['다음', '다 버티면 5초씩' + (isM(ex) && !EX[ex].dirs ? '(10초 넘게 더 버티면 10초) ' : ' ') + (bw ? tTop(w, ex) + '초까지 늘려요' : '늘리고, ' + tTop(w, ex) + '초까지 차면 1kg 올려요')]];
       return Object.assign({ kind, timed: true, w, r, s: sec, T: e10(w, r), goal: e10(w, r), step: 0, mode: 'normal', dp: '', dpT: [head, sub], delta, why: sub, note: '', prev: null, expl: x, plain: x, title: '1세트 (시간)', up: kind === 'up', pen: 0, hrs: 0, dayF: 1, adjAct: false, last: '' }, extra || {}); };
     if (!ss.length) {
       /* 시작 무게: 천천히 40초 × 3세트라 지난번 2세트 무게(없으면 1세트보다 1kg 가볍게) */
-      const f = old && old.sets[0], b = old && old.sets[1], w = bw ? 0 : EX[ex].tw && !(f && f.s > 0) ? EX[ex].tw : f ? (b ? Math.min(f.w, b.w) : f.w > 5 ? f.w - 1 : f.w) : (EX[ex].start > 5 ? EX[ex].start - 1 : EX[ex].start);
+      const f = old && old.sets[0], b = old && old.sets[1], w = bw ? 0 : EX[ex].tw && !(f && f.s > 0 && hasD(ex, f)) ? EX[ex].tw : f ? (b ? Math.min(f.w, b.w) : f.w > 5 ? f.w - 1 : f.w) : (EX[ex].start > 5 ? EX[ex].start - 1 : EX[ex].start);
       return mk(w, LO, 'same', LO + '초 버티기', '펌핑 모드 첫날', (bw ? LO + '초부터 시작해요' : EX[ex].sec ? '한 번에 ' + EX[ex].sec + '초 박자로' : '조금 가볍게 시작해요') + ' · 힘이 빠지면 화면을 누르세요');
     }
     const l = ss[0].sets[0], e = ss[0].sets[ss[0].sets.length - 1], hrs = (now - e.ts) / 36e5, g = l.g || LO, l2 = ss[1] && ss[1].sets[0];
@@ -1011,7 +1012,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     if (hrs > BREAK_D * 24) return mk(l.w, LO, 'down', LO + '초부터 다시', '오랜만이에요 · 가볍게', Math.round(hrs / 24) + '일 만이라 ' + LO + '초부터 다시 해요', Object.assign(ex2, { mode: 'break' }));
     if (!tMet(l)) {
       if (l2 && !tMet(l2) && l2.w === l.w) {
-        const dn = g <= LO && l.w > MIN_W, w = dn ? l.w - 1 : l.w, sec = dn ? (w <= 4 ? 60 : 50) : g > LO ? Math.max(LO, g - 10) : Math.max(Math.min(20, LO - 5), g - 10);
+        const dn = g <= LO && l.w > MIN_W, w = dn ? l.w - 1 : l.w, sec = dn ? LO + (w <= 4 && !EX[ex].dirs ? 20 : 10) : g > LO ? Math.max(LO, g - 10) : Math.max(Math.min(20, LO - 5), g - 10);
         return mk(w, sec, 'down', dn ? '1kg 내리고 ' + sec + '초' : sec + '초로 줄이기', '한 번 가볍게', '2번 연속 목표 시간을 못 버텼어요', Object.assign(ex2, { mode: 'deload' }));
       }
       return same('지난번 목표 한 번 더', '지난번 ' + l.s + '초 · 이번에 ' + g + '초를 버티면 다음에 올려요');
@@ -1032,7 +1033,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     const bad = l.s > 0 && l.s < (l.g || T_LO) * 0.75, lite = l.w > 0 && l.w <= 4;
     const w = !l.w ? 0 : Math.max(Math.min(MIN_W, l.w), l.w - (lite ? 0 : Math.max(1, Math.round(l.w / 8))) - (bad ? 1 : 0)), dn = l.w - w;
     const open = isM(ex) && k >= nSets(ex), gh = open ? ghostOf(ex, w, k - 1, undefined, true) : 0;
-    const sec = gh ? gh : lite ? Math.max(20, 5 * Math.round(g1 * (k === 2 || a.w > 4 ? 0.75 : 0.625) / 5)) : Math.max(tLo(ex), g1 - 10), r = srOf(sec), delta = (dn ? dn + 'kg 내리고 ' : w ? '같은 무게로 ' : '이번엔 ') + (open ? '한계까지' + (gh ? ' · 지난번 ' + gh + '초' : '') : sec + '초');
+    const sec = gh ? gh : lite ? Math.max(20, 5 * Math.round(g1 * (k === 2 || a.w > 4 ? 0.75 : 0.625) / 5)) : Math.max(tLo(ex), g1 - 10), r = srOf(sec, ex), delta = (dn ? dn + 'kg 내리고 ' : w ? '같은 무게로 ' : '이번엔 ') + (open ? '한계까지' + (gh ? ' · 지난번 ' + gh + '초' : '') : sec + '초');
     const how = open ? '끝 소리 없이 계속 세요 · 자세가 무너지기 직전에 화면을 누르세요 · 이 기록으로 그날을 평가해요' : dn ? '지친 만큼 가볍게 해서 끝까지 버텨요' : w ? '무게는 그대로, 지친 만큼 짧게' : '짧아도 끝까지';
     const why = '직전 ' + ws(l) + (bad && dn ? ' · 많이 못 버텨서 더 가볍게' : ''), x = [['직전 세트', (k - 1) + '세트 ' + wr(l)], ['결정', (w ? w + 'kg × ' : '') + (open ? '한계까지' : sec + '초') + ' · ' + how]];
     return { kind: 'bo', bo: true, timed: true, open, w, r, s: sec, step: 0, delta, why, note: '', expl: x, plain: x, title: k + '세트 (시간)', last: '', vs: null, el, rst, early: null, rec: 100, k, prevSet: l };
@@ -1668,7 +1669,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     const dl = $('delta');
     dl.className = 'delta ' + sg.kind;
     const ap = sg.kind === 'up' || sg.kind === 'same' ? SVG_ARROW.up : sg.kind === 'down' ? SVG_ARROW.down : sg.kind === 'bw' ? SVG_ARROW.check : SVG_ARROW.side;
-    dl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ap + '"/></svg>' + (doneCount(curEx()) >= nSets(curEx()) ? '' : isU(curEx()) ? '한 손씩 · ' : EX[curEx()].dirs ? '네 방향씩 · ' : '') + esc(sg.delta) +
+    dl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ap + '"/></svg>' + (doneCount(curEx()) >= nSets(curEx()) ? '' : isU(curEx()) ? '한 손씩 · ' : EX[curEx()].hand ? '한 손씩 · ' : EX[curEx()].dirs ? '네 방향씩 · ' : '') + esc(sg.delta) +
       (sg.bo ? '<em class="pct">백오프</em>' : '');   /* 진도 %는 판단 근거에만 (1회 ≈ 2.5%라 소수점은 노이즈) */
   }
   function bumpNums(pw, pr) {
@@ -2238,7 +2239,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   /* 나랑 대결(12/26 사용자): 같은 무게로 했던 가장 최근 기록(같은 번째 세트 우선, 한 손 운동은 같은 쪽)의 버틴 초. 없으면 0 */
   function ghostOf(ex, w, k, i, m) {
     for (const se of sessions(ex, true)) {
-      const xs = se.sets.filter((x) => x.s > 0 && x.w === w && !!x.m === !!m && (!EX[ex].dirs || x.d)); if (!xs.length) continue;
+      const xs = se.sets.filter((x) => x.s > 0 && x.w === w && !!x.m === !!m && hasD(ex, x)); if (!xs.length) continue;
       const x = se.sets[k] && xs.includes(se.sets[k]) ? se.sets[k] : xs[0];
       return (i === undefined ? 0 : x.d ? x.d[i] : i ? x.sr : x.sl) || x.s;
     }
@@ -2281,7 +2282,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     commitInputs(); if (rest) stopRest(); audio();
     const ex = curEx();
     run = { ex, w: cur.w, g: cur.r, t0: Date.now() + RUN_PRE, sk: 0, i: 0, h: [], side: dirsOf(ex)[0] };
-    run.g0 = run.g; run.n = dirsOf(ex).length; run.m = run.open = openSet(ex); run.ov = isM(ex) && !run.open;
+    run.g0 = run.g; run.n = dirsOf(ex).length; run.m = run.open = openSet(ex); run.ov = isM(ex) && !run.open && !EX[ex].dirs;   /* 네 번 이어 하는 운동은 목표에서 저절로 다음으로 */
     $('runEx').textContent = EX[ex].name + ' · ' + (doneCount(ex) + 1) + '세트'; runHead();
     $('runv').hidden = false; runSound(); buzz(20); drawRun(); run.iv = setInterval(drawRun, 100); runPulse();
   }
@@ -2290,10 +2291,10 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     $('runv').classList.remove('win');
     $('runGh').hidden = !run.gh; $('runGh').style.left = Math.min(100, run.gh / run.bar * 100) + '%';
     $('runW').textContent = (run.w ? run.w + 'kg · ' : '') + (run.open ? '한계까지' : '목표 ' + run.g + '초') + (run.gh ? ' · 지난번 ' + run.gh + '초' : (run.w ? ' · 이 무게 첫 기록' : ' · 첫 기록')); const e = $('runSide'); e.hidden = !run.side; e.textContent = run.side + (run.n > 2 ? ' ' + (run.i + 1) + '/' + run.n : ''); }
-  /* 한 손: 왼쪽 끝 → 3초 손 바꾸기 → 오른쪽은 왼쪽이 버틴 만큼만(양쪽 같게), 마지막 세트는 오른쪽도 한계까지(12/28 사용자). 넥 컬: 네 방향을 3초씩 두고 이어서, 방향마다 목표 그대로 */
+  /* 한 손: 왼쪽 끝 → 3초 손 바꾸기 → 오른쪽은 왼쪽이 버틴 만큼만(양쪽 같게), 마지막 세트는 오른쪽도 한계까지(12/28 사용자). 넥 컬: 네 방향을 3초씩 두고 이어서, 방향마다 목표 그대로. 리스트 롤러도 같고 마지막 세트는 네 번 다 한계까지 */
   function nextSide(sec) {
     if (run.bus && sec < runEnd()) { try { run.bus.disconnect(); } catch (e) {} }
-    run.h.push(Math.round(sec)); run.i++; run.open = run.m && isU(run.ex); run.ov = false; run.side = dirsOf(run.ex)[run.i]; if (!EX[run.ex].dirs) run.g = run.h[0];
+    run.h.push(Math.round(sec)); run.i++; run.open = run.m; run.ov = false; run.side = dirsOf(run.ex)[run.i]; if (!EX[run.ex].dirs) run.g = run.h[0];
     run.t0 = Date.now() + preOf(run);
     runHead(); runSound(); buzz([30, 60, 30]); drawRun();
   }
@@ -2378,7 +2379,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     if (!tk) commitInputs();
     const sg = bw ? null : suggestNow(ex);
     const s = { id: uid(), ex, date: today(), ts: tk ? tk.ts : Date.now(), w: bw ? 0 : cur.w, r: bw ? 0 : cur.r };
-    if (tk) { s.s = tk.s; s.g = tk.g; if (tk.sl) { s.sl = tk.sl; s.sr = tk.sr; } if (tk.d) s.d = tk.d; if (tk.m) s.m = 1; if (!bw) s.r = srOf(!s.m && tMet(s) ? tk.g : tk.s); }
+    if (tk) { s.s = tk.s; s.g = tk.g; if (tk.sl) { s.sl = tk.sl; s.sr = tk.sr; } if (tk.d) s.d = tk.d; if (tk.m) s.m = 1; if (!bw) s.r = srOf(!s.m && tMet(s) ? tk.g : tk.s, ex); }
     /* 세션 키: 이어서 하는 세트는 이번 바퀴 세션에, 새 세션은 오늘 날짜(같은 날 이미 있으면 .2, .3…) */
     if (n === 0) {
       let k = s.date, j = 1; const used = new Set(data.sets.filter((x) => x.ex === ex).map(skey));
@@ -2387,7 +2388,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
     }
     if (data.cyc.s[ex] !== s.date) s.sk = data.cyc.s[ex];
     if (!bw && n === 0) s.T = s.P = Math.round(sg.T * 1000) / 1000;
-    if (tk && !bw && n === 0) { delete s.P; s.T = e10(s.w, srOf(tk.g)); if (!data.sets.some((x) => x.ex === ex && x.s > 0)) s.R = 1; }   /* 첫 시간 기록 = 새 기준 */
+    if (tk && !bw && n === 0) { delete s.P; s.T = e10(s.w, srOf(tk.g, ex)); if (!data.sets.some((x) => x.ex === ex && x.s > 0 && hasD(ex, x))) s.R = 1; }   /* 첫 시간 기록 = 새 기준 */
     /* 기준 맞추기 1세트: 추천보다 더 하는 게 정상 → 예상(P)을 두지 않아 '예상보다 +%' 경고·피로 판단에서 빠짐 */
     if (!bw && n === 0 && calib(ex)) { delete s.P; s.C = 1; }
     if (!bw && n === 0 && resetPending(ex)) { s.R = 1; delete data.rp[ex]; }
@@ -2832,7 +2833,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   $('eCancel').addEventListener('click', () => $('edit').close());
   $('eSave').addEventListener('click', () => {
     if (!editing) return;
-    editing.w = isBw(editing.ex) ? 0 : clampW($('eW').value); if (editing.s > 0) { editing.s = clampS($('eR').value); if (editing.d) editing.d = editing.d.map(() => editing.s); delete editing.sl; delete editing.sr; editing.r = isBw(editing.ex) ? 0 : srOf(!editing.m && tMet(editing) ? editing.g || T_LO : editing.s); } else editing.r = clampR($('eR').value); editing.u = Date.now();
+    editing.w = isBw(editing.ex) ? 0 : clampW($('eW').value); if (editing.s > 0) { editing.s = clampS($('eR').value); if (editing.d) editing.d = editing.d.map(() => editing.s); delete editing.sl; delete editing.sr; editing.r = isBw(editing.ex) ? 0 : srOf(!editing.m && tMet(editing) ? editing.g || T_LO : editing.s, editing.ex); } else editing.r = clampR($('eR').value); editing.u = Date.now();
     persist(); $('edit').close(); render(); toast('세트를 수정했어요');
   });
   let delArm = 0, delT = 0;
@@ -3634,7 +3635,7 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
       const dvBo = xs.filter((s) => s !== top && !s.C && (s.Pr > 0 || s.P > 0)).map((s) => pct(eff(s), expOf(s)));
       let prev = null, best0 = 0;
       for (const s of all) { if (s.ts >= xs[0].ts) break; if (s.ex !== e) continue; if (isTop(s)) prev = s; best0 = Math.max(best0, e10(s.w, s.r)); }
-      const hold = top ? holdCmp(xs) : null, ms = hold ? all.filter((s) => s.ex === e && s.m && s.ts < xs[0].ts) : [], mx = xs.find((s) => s.m), pm = mx ? ms.filter((s) => s.w === mx.w).map((s) => s.s) : [];
+      const hold = top ? holdCmp(xs) : null, ms = hold ? all.filter((s) => s.ex === e && s.m && hasD(e, s) && s.ts < xs[0].ts) : [], mx = xs.find((s) => s.m), pm = mx ? ms.filter((s) => s.w === mx.w).map((s) => s.s) : [];
       const rm = e10(head.w, head.r), bestNow = Math.max(...xs.map((s) => e10(s.w, s.r)));
       const jump = xs.some((x) => !x.C && x.P > 0 && pct(e10(x.w, x.r), Math.max(x.P, x.Pr || 0)) > JUMP * 100);
       const tv = trend(e).ev, missOf = (s) => !!s && !s.C && !s.R && typeof s.T === 'number' && e10(s.w, s.r) < s.T - 1e-6;
