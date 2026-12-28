@@ -3761,21 +3761,5 @@ input[aria-invalid=true]{border-color:#c02632!important;background:#fdf1f1!impor
   queueSync(500, true);
 }
 </script>
-<!--haptic--><script>/* 톡(아이폰 진동): 확정되는 버튼에서만. 고칠 곳은 style-library/haptic.js·haptic.json, 넣기는 haptic.py. 끄기 localStorage.haptic='0' */
-(()=>{const SEL="#kGo,#kUndo,#runv,#restX,#eSave,#eDel,#endBtn,[data-end]";
-let no;try{no=localStorage.haptic==='0'}catch(e){}
-if(no||!('switch'in HTMLInputElement.prototype)||!matchMedia('(pointer:coarse)').matches)return;
-// iOS 26.5부터 손가락이 진짜로 누른 스위치만 울림 → 손을 떼는 순간 안 보이는 라벨을 손가락 밑에 깔고, 그 클릭을 원래 버튼에 그대로 넘김
-const box=document.createElement('label'),sw=document.createElement('input');let el=null,x=0,y=0,at=0,hit=false,tm;
-sw.type='checkbox';sw.setAttribute('switch','');sw.style.display='none';box.setAttribute('aria-hidden','true');box.append(sw);
-const off=()=>{clearTimeout(tm);box.remove();el=null},fire=b=>{if(b&&b.isConnected&&!b.disabled)b.click()};
-addEventListener('pointerdown',e=>{if(e.target===box&&el){x=e.clientX;y=e.clientY;at=e.timeStamp;return}
- off();if(e.pointerType==='mouse'||!e.isPrimary||!e.target.closest)return;const b=e.target.closest(SEL);if(!b||b.disabled)return;el=b;x=e.clientX;y=e.clientY;at=e.timeStamp},{capture:true,passive:true});
-addEventListener('pointerup',e=>{if(!el||!e.isPrimary)return;if(Math.hypot(e.clientX-x,e.clientY-y)>10||e.timeStamp-at>450)return off();
- (el.closest('dialog[open]')||document.body).append(box);box.style.cssText='all:initial;position:fixed;display:block;z-index:2147483647;left:0;top:0;width:24px;height:24px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none';
- const o=box.getBoundingClientRect();box.style.left=x-12-o.left+'px';box.style.top=y-12-o.top+'px';clearTimeout(tm);tm=setTimeout(off,700)},{capture:true,passive:true});
-addEventListener('pointercancel',off,true);
-for(const t of['mouseover','mousemove','mousedown','mouseup','input','change','DOMActivate','click'])addEventListener(t,e=>{if(e.target!==box&&e.target!==sw)return;e.stopImmediatePropagation();if(t!=='click')return;
- if(e.target===sw){hit=true;fire(el)}else{const b=el;hit=false;setTimeout(()=>{if(!hit)fire(b);if(el===b)off()},0)}},true)})();</script><!--/haptic-->
 </body>
 </html>

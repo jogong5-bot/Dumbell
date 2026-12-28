@@ -1,6 +1,6 @@
 # ✅ 완료 — 12/28 덤벨 시간 재기: 누른 기록 1초 빼기(`RUN_TAP`) + 신기록 3초↑ + 앞 세트도 목표 넘겨 재기(`run.ov`, 30초 안 누르면 목표만큼) + 10초 넘게 더 버티면 다음 목표 +10초 + 한 손 마지막 세트 양쪽 한계. 시험 `node scripts/check_timer.js`
 - 12/28 ✅ 아이콘 선 굵기 맞춤(두 앱): 버튼 2.2px, 글 옆 작은 것 1.8px. 그림 크기별 CSS `svg[viewBox="0 0 24 24"][width=..]`, 새 크기를 쓰면 한 줄 더할 것. 되돌리기: 커밋 "아이콘 선 굵기"만 git revert 뒤 푸시.
-- 12/28 ✅ 톡(아이폰 진동)을 확정 버튼에만 넣음. 고칠 곳은 이 앱이 아니라 ../style-library/haptic.json·haptic.py(규칙 TOUCH.md). 진짜 아이폰 확인 전.
+- 12/28 ✅ 톡(아이폰 진동) 조각을 뺌: 아이폰이 확정 버튼의 첫 톡을 버리던 까닭(사용자 '두 번 눌러야 돼'는 허브에서 한 말). 시험 `node ../style-library/check_tap.js`. 진짜 아이폰 확인 전. **아직 안 올림**(쉬는 동안 일이라 게시 안 함): `git push dumbell master:main` 하면 덤벨·Fool 에 나감. 되돌리기 = ../style-library/haptic.json 의 '_뺀 앱' 에서 이 앱 줄을 밖으로 옮기고 `python -I haptic.py <앱>`(또는 이 커밋 revert).
 - 12/28 키 칸(덤벨 토큰, Fool 토큰·AI 키): 비면 흔들고, 틀린 토큰이면 저장 안 하고 칸을 다시 엶(`shakeNo`). 배포 확인. 시험 ../tiktok-check/scratch/press/test.js
 - 다음 할 일: 없음. 실제 아이폰에선 안 봄. 바꾸기 전 기록엔 눌러 끝낸 세트가 없어 옛 기록과 어긋남 없음. 되돌리기: 이 커밋만 git revert 뒤 푸시.
 
